@@ -1,4 +1,4 @@
-.PHONY: install lint type test test-all up down crosscheck
+.PHONY: install lint type test test-all up down crosscheck evalset
 
 install:
 	uv sync
@@ -35,3 +35,11 @@ crosscheck:
 		--checker data/cache/evtx-sigma-checker/evtx-sigma-checker \
 		--baseline data/cache/extracted/win7-x86 \
 		--out data/cache/crosscheck-result.json --check-against reports/crosscheck.json
+
+# 평가셋을 다시 만들어 커밋된 목록, 누수 검사, 기준 결과, 문서의 표와 비교한다
+evalset:
+	uv run python -m ruleproof.data.fetch sigma argfuscator
+	uv run python scripts/build_evalset.py
+	uv run python scripts/check_evalset.py --files
+	uv run python scripts/baseline.py --check
+	uv run python scripts/render_baseline.py --check

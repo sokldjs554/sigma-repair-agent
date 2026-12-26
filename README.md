@@ -2,12 +2,14 @@
 
 놓친 공격 로그를 받아 탐지룰(Sigma)을 고치고, 예전 공격과 정상 로그에 다시 돌려 검증하는 도구.
 
-> **현재 상태: 1단계.** 룰 실행기까지 있다. 룰을 고치는 에이전트와 화면은 아직 없다. 계획은 [`docs/roadmap.md`](docs/roadmap.md)에 있다.
+> **현재 상태: 2단계.** 룰 실행기와, 변형 로그로 만든 고정된 평가셋까지 있다. 룰을 고치는 에이전트와 화면은 아직 없다. 계획은 [`docs/roadmap.md`](docs/roadmap.md)에 있다.
 
 ## 지금 되는 것
 
 - **룰 실행기.** Sigma 룰과 로그(EVTX, Windows 이벤트 XML)를 넣으면 어느 이벤트가 걸렸는지 돌려준다. 실행하지 못한 룰이나 그 로그로 평가할 수 없는 룰은 "걸린 것 없음"과 구분해 보고한다. 설계와 검증은 [`docs/runner.md`](docs/runner.md).
 - **공식 도구와의 대조.** SigmaHQ가 CI에서 쓰는 검사 도구와 같은 룰, 같은 로그로 결과를 비교했다. 결과는 [`reports/crosscheck.json`](reports/crosscheck.json)에 있고, CI가 매번 다시 돌려 같은지 확인한다.
+- **변형 로그와 평가셋.** 녹화된 공격 로그의 값만 바꿔 "같은 공격을 조금 다르게 실행했다면 남았을 로그"를 만든다. 공격은 실행하지 않고, 바꿔도 같은 공격이 실행된다는 공개 근거가 있는 변형만 만든다([`docs/variants.md`](docs/variants.md)). 문항 284개를 연습용과 시험용으로 나눠 해시로 고정했고, 정답이 새는 길을 스크립트로 검사한다([`docs/evalset.md`](docs/evalset.md)).
+- **사람이 쓴 룰의 기준 결과.** SigmaHQ 룰을 고치지 않고 변형 로그에 돌린 결과를 [`reports/`](reports/)에 두고, CI가 매번 다시 만들어 같은지 확인한다.
 - **결과 기록.** 룰 판본, 로그 묶음, 실행 결과를 PostgreSQL에 중복 없이 남긴다.
 - **외부 자료 검증.** 주소, 고정된 버전, sha256, 라이선스를 [`data/sources.yml`](data/sources.yml)에 두고, 받은 파일의 해시가 다르면 쓰지 않는다.
 
@@ -51,6 +53,12 @@ uv run python -m ruleproof.cli run data/cache/sigma/rules/windows/process_access
 
 ```bash
 make crosscheck
+```
+
+### 평가셋을 다시 만들어 커밋된 값과 비교하기
+
+```bash
+make evalset
 ```
 
 ## 하지 않는 것

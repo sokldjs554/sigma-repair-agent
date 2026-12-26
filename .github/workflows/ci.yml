@@ -87,3 +87,36 @@ jobs:
 
       - name: Document matches the report
         run: uv run python scripts/render_crosscheck.py --check
+
+  evalset:
+    # 평가셋을 고정된 자료로 다시 만들어 커밋된 목록과 같은지, 정답이 새는 길이 없는지,
+    # 사람이 쓴 룰의 결과가 커밋된 보고서와 같은지 본다.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install uv
+          uv sync --locked
+
+      - name: Fetch pinned rules and the variation catalogue
+        run: uv run python -m ruleproof.data.fetch sigma argfuscator
+
+      - name: Rebuild the evaluation set and compare
+        run: uv run python scripts/build_evalset.py
+
+      - name: Variant logs match the manifest and nothing leaks
+        run: uv run python scripts/check_evalset.py --files
+
+      - name: Human-written rules give the committed results
+        run: uv run python scripts/baseline.py --check
+
+      - name: Document matches the reports
+        run: uv run python scripts/render_baseline.py --check
