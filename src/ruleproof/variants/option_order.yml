@@ -1,0 +1,204 @@
+# 생성 파일이다. 손으로 고치지 않는다: uv run python scripts/build_order_evidence.py
+# 옵션 쌍마다 두 순서가 모두 확인된 것만 적는다. observed는 공개 시험 명령에서 두 순서가
+# 모두 쓰인 것(seen은 각 순서를 처음 본 시험), executed는 직접 실행해 확인한 것이다.
+sources:
+  atomic-red-team:
+    commit: a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6
+    license: MIT
+  argfuscator:
+    commit: aeca415b04f40246232bb3c37798f54664c5c940
+    license: GPL-3.0
+  pwsh:
+    version: 7.4.6
+    platform: Linux
+entries:
+- exe: reg
+  verb: add
+  basis: observed
+  pairs:
+  - options:
+    - d
+    - f
+    seen:
+    - 'T1021.001 #3'
+    - 'T1112 #34'
+  - options:
+    - d
+    - t
+    seen:
+    - 'T1021.001 #4'
+    - 'T1021.001 #3'
+  - options:
+    - f
+    - t
+    seen:
+    - 'T1112 #44'
+    - 'T1021.001 #3'
+  - options:
+    - f
+    - v
+    seen:
+    - 'T1112 #44'
+    - 'T1021.001 #3'
+  - options:
+    - t
+    - v
+    seen:
+    - 'T1112 #1'
+    - 'T1021.001 #3'
+- exe: reg
+  verb: delete
+  basis: observed
+  pairs:
+  - options:
+    - f
+    - v
+    seen:
+    - 'T1112 #45'
+    - 'T1037.001 #1'
+- exe: schtasks
+  verb: create
+  basis: observed
+  pairs:
+  - options:
+    - f
+    - sc
+    seen:
+    - 'T1053.005 #7'
+    - 'T1036.004 #1'
+  - options:
+    - f
+    - tn
+    seen:
+    - 'T1053.005 #7'
+    - 'T1036.004 #1'
+  - options:
+    - f
+    - tr
+    seen:
+    - 'T1053.005 #7'
+    - 'T1036.004 #1'
+  - options:
+    - ru
+    - sc
+    seen:
+    - 'T1036.004 #1'
+    - 'T1053.005 #1'
+  - options:
+    - ru
+    - tn
+    seen:
+    - 'T1036.004 #1'
+    - 'T1053.005 #1'
+  - options:
+    - sc
+    - tn
+    seen:
+    - 'T1036.004 #1'
+    - 'T1053.005 #1'
+  - options:
+    - sc
+    - tr
+    seen:
+    - 'T1036.004 #1'
+    - 'T1053.005 #3'
+  - options:
+    - tn
+    - tr
+    seen:
+    - 'T1053.005 #1'
+    - 'T1036.004 #1'
+- exe: powershell
+  verb: ''
+  basis: executed
+  pairs:
+  - options:
+    - executionpolicy
+    - inputformat
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - executionpolicy
+    - nologo
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - executionpolicy
+    - noninteractive
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - executionpolicy
+    - noprofile
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - executionpolicy
+    - outputformat
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - inputformat
+    - nologo
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - inputformat
+    - noninteractive
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - inputformat
+    - noprofile
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - inputformat
+    - outputformat
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - nologo
+    - noninteractive
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - nologo
+    - noprofile
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - nologo
+    - outputformat
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - noninteractive
+    - noprofile
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - noninteractive
+    - outputformat
+    seen:
+    - 실행
+    - 실행
+  - options:
+    - noprofile
+    - outputformat
+    seen:
+    - 실행
+    - 실행

@@ -12,6 +12,8 @@
 | 정상 로그 7종 | [NextronSystems/evtx-baseline](https://github.com/NextronSystems/evtx-baseline) | 릴리스 v0.8.5 | Apache-2.0 | 오탐 측정 |
 | 룰 검사 도구 | 같은 저장소의 `evtx-sigma-checker` | 릴리스 v0.8.5 | 저장소는 Apache-2.0 | 우리 실행기와 대조 |
 | 공격 녹화 로그 | [splunk/attack_data](https://github.com/splunk/attack_data) | 커밋 `5950536` (2026-12-18) | Apache-2.0 | 변형·다른 녹화본 평가 |
+| 명령줄 변형 목록 | [wietze/ArgFuscator.net](https://github.com/wietze/ArgFuscator.net) | 커밋 `aeca415` (2026-02-19) | GPL-3.0 | 변형이 실제로 가능하다는 근거. 받아서 읽기만 한다 |
+| 공개 공격 시험 명령 | [redcanaryco/atomic-red-team](https://github.com/redcanaryco/atomic-red-team) | 커밋 `a0e3f9b` (2026-11-06) | MIT | 옵션 순서 변형의 근거. 명령의 글자만 읽는다 |
 
 Sigma 룰은 Detection Rule License 1.1을 따른다. 룰을 재배포하거나 룰에서 파생한 결과물을 공개할 때는 저작자 표시가 필요하다. 이 프로젝트는 룰 본문을 저장소에 복사하지 않고 고정한 커밋을 받아서 쓴다.
 

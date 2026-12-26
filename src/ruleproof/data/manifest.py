@@ -24,6 +24,8 @@ class GitSource(BaseModel):
     license: str
     role: str
     notes: str | None = None
+    # 저장소가 클 때 받을 경로만 적는다(git sparse-checkout 패턴). 없으면 전부 받는다.
+    sparse: list[str] | None = None
 
 
 class FileSource(BaseModel):

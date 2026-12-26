@@ -1,7 +1,7 @@
 # 평가와 개발에 쓰는 외부 자료 목록.
 # 자료 자체는 저장소에 넣지 않는다. `python -m ruleproof.data.fetch <이름>`으로 받고,
 # 크기와 sha256이 아래 값과 다르면 쓰지 않는다.
-verified_on: "2026-12-25"
+verified_on: "2026-12-26"
 
 sources:
   - kind: git
@@ -18,6 +18,25 @@ sources:
     commit: 5950536c6392deaf5332da997ce41c48f4ac4e05
     license: Apache-2.0
     role: 공격 기법별 녹화 로그의 색인(로그 본문은 LFS 파일이라 아래에 따로 적는다)
+
+  - kind: git
+    name: argfuscator
+    url: https://github.com/wietze/ArgFuscator.net
+    commit: aeca415b04f40246232bb3c37798f54664c5c940
+    license: GPL-3.0
+    role: 실행 파일별로 "이렇게 바꿔 써도 똑같이 동작한다"가 시험된 명령줄 변형 목록(models/). 변형 생성의 근거
+    notes: 방어 측이 자기 탐지를 시험하도록 공개된 자료다. GPL-3.0이라 저장소에 넣지 않고, 받아서 읽기만 한다.
+
+  - kind: git
+    name: atomic-red-team
+    url: https://github.com/redcanaryco/atomic-red-team
+    commit: a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6
+    license: MIT
+    role: 공개된 공격 시험 명령 모음. 같은 옵션이 두 순서로 모두 쓰인 사례를 세어 옵션 순서 변형의 근거로 쓴다
+    notes: 명령을 실행하지 않는다. 시험 정의(YAML)의 글자만 읽는다.
+    sparse:
+      - /atomics/T*/T*.yaml
+      - /LICENSE.txt
 
   - kind: file
     name: evtx-sigma-checker

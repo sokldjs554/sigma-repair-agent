@@ -66,7 +66,11 @@ def fetch_git(source: GitSource, cache: Path) -> Path:
         _git(["remote", "add", "origin", str(source.url)], target).check_returncode()
     if _head(target) == source.commit:
         return target
-    _git(["fetch", "-q", "--depth", "1", "origin", source.commit], target).check_returncode()
+    fetch_args = ["fetch", "-q", "--depth", "1"]
+    if source.sparse:
+        fetch_args.append("--filter=blob:none")
+        _git(["sparse-checkout", "set", "--no-cone", *source.sparse], target).check_returncode()
+    _git([*fetch_args, "origin", source.commit], target).check_returncode()
     _git(["checkout", "-q", "--detach", "FETCH_HEAD"], target).check_returncode()
     head = _head(target)
     if head != source.commit:
