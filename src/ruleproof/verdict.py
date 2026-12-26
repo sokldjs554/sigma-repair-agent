@@ -60,6 +60,107 @@ class Decision:
     reasons: tuple[str, ...]
 
 
+# 판정 기준
+#
+# 기각 사유가 하나라도 있으면 기각, 없고 보류 사유가 있으면 보류, 둘 다 없으면 채택이다.
+# - 기각: 수정안이 나쁘다는 것이 측정으로 확인됐다. 룰을 실행할 수 없거나, 놓친 공격을 여전히
+#   못 잡거나, 잡던 공격을 놓치거나, 오탐이 크게 늘었다.
+# - 보류: 나쁘다고도 좋다고도 측정하지 못했다.
+#
+# 1. 정상 로그에서 몇 건까지 채택하는가: 묶음마다 보고, 새로 늘어난 건수가 0이어야 한다.
+#    - 0건이 지나치게 엄격하지 않다. 정상 로그 세 묶음에 SigmaHQ 룰 2,845개를 돌렸을 때 걸린
+#      룰은 공식 도구 기준으로 묶음마다 22~40개(약 1%)였다(docs/runner.md).
+#    - 비율로 보지 않는다. 분모(13만~78만 건)가 대부분 룰과 무관한 이벤트라서, 0.001%만 허용해도
+#      큰 묶음에서는 7건이 통과한다.
+#    - 합치지 않는다. 묶음은 서로 다른 환경이라, 한 환경에서 늘어난 오탐을 다른 환경에서 줄어든
+#      것으로 상쇄하면 안 된다.
+# 2. 고치기 전과 비교하는가, 절대 기준인가: 둘 다 본다. 원래 3건이던 룰이 고친 뒤에도 3건이면
+#    채택한다. 채택하지 않으면 오탐은 그대로인 채 공격만 계속 놓친다. 다만 늘지 않았어도
+#    BENIGN_LIMIT을 넘으면 보류한다. 원래 시끄럽던 룰을 자동으로 다시 승인하지 않기 위해서다.
+#    고치기 전 건수가 없으면(새 룰) 0건으로 본다.
+#    한계: 건수만 비교하므로, 같은 3건이 서로 다른 이벤트로 바뀐 것은 알아채지 못한다.
+# 3. 기준을 넘으면: 늘어난 건수가 BENIGN_LIMIT 이하면 보류, 넘으면 기각이다. 정상 로그에서 걸린 것이
+#    전부 오탐인지는 아직 판단하지 않았으므로(docs/data-sources.md 측정 2) 몇 건은 사람이 본다.
+# 4. 예전 공격이 UNVERIFIABLE이면: 잡고 있던 공격이면 보류다. 회귀가 없다는 것이 전부 확인돼야
+#    채택한다. 원래 못 잡던 공격이면 잃을 탐지가 없으므로 막지 않고 사유에만 적는다.
+#    ERROR는 어느 쪽이든 보류다. 시간 초과처럼 룰 자체의 문제일 수 있다.
+# 5. 고치기 전에도 못 잡던 예전 공격을 여전히 못 잡으면: 막지 않고 사유에만 적는다. 막으면 못 잡는
+#    공격 하나가 이후의 모든 수정을 막는다.
+#
+# 과제에 없지만 정해야 했던 것: 정상 로그 일부만 UNVERIFIABLE이면 그 묶음은 측정에서 빼고 사유에
+# 적는다. 측정된 묶음이 하나도 없으면 보류다. 전부 측정돼야 한다고 하면 win7-x86 묶음 하나만으로
+# SigmaHQ 룰 3,042개 중 517개(17%)가 룰의 품질과 무관하게 보류된다. ERROR는 하나라도 있으면 보류다.
+
+# 묶음 하나에서 사람이 하나씩 볼 만한 건수의 상한. 알려진 오탐을 뺀 뒤에도 남은 SigmaHQ 룰 세 개는
+# 3~4건이었고, 일부러 넓게 쓴 룰은 Windows 7 묶음에서 27건이었다. 그 사이의 값으로 골랐다.
+# 근거가 된 룰이 네 개뿐이라 잠정값이다. U3에서 오탐 사례를 검토한 뒤 다시 정한다.
+BENIGN_LIMIT = 10
+
+_CANNOT_RUN = (Status.INVALID_RULE, Status.UNSUPPORTED)
+
+
 def decide(evidence: Evidence) -> Decision:
-    """[사용자 과제 U1] 측정 결과를 받아 채택·보류·기각과 그 사유를 돌려준다."""
-    raise NotImplementedError("U1: docs/tasks/U1.md")
+    """[과제 U1] 측정 결과를 받아 채택·보류·기각과 그 사유를 돌려준다."""
+    reject: list[str] = []
+    hold: list[str] = []
+    notes: list[str] = []
+
+    target = evidence.target
+    if target.status in _CANNOT_RUN:
+        reject.append(f"놓친 공격 {target.name}: 룰을 실행할 수 없다({target.status.value})")
+    elif target.status is not Status.OK:
+        hold.append(f"놓친 공격 {target.name}: 탐지를 확인하지 못했다({target.status.value})")
+    elif not target.detected:
+        reject.append(f"놓친 공격 {target.name}: 여전히 잡지 못한다")
+    else:
+        notes.append(f"놓친 공격 {target.name}: {target.hits}건 잡았다")
+
+    for attack in evidence.earlier_attacks:
+        label = f"예전 공격 {attack.name}"
+        if attack.status in _CANNOT_RUN:
+            reject.append(f"{label}: 룰을 실행할 수 없다({attack.status.value})")
+        elif attack.status is Status.ERROR:
+            hold.append(f"{label}: 실행 중 실패해 회귀를 확인하지 못했다")
+        elif attack.detected:
+            notes.append(f"{label}: {attack.hits}건 잡았다")
+        elif not attack.detected_before:
+            notes.append(
+                f"{label}: 고치기 전에도 못 잡았고 지금도 확인된 탐지가 없다({attack.status.value})"
+            )
+        elif attack.status is Status.OK:
+            reject.append(f"{label}: 잡던 공격을 놓친다")
+        else:
+            hold.append(f"{label}: 회귀를 확인하지 못했다({attack.status.value})")
+
+    for logs in evidence.benign:
+        label = f"정상 로그 {logs.name}"
+        if logs.status in _CANNOT_RUN:
+            reject.append(f"{label}: 룰을 실행할 수 없다({logs.status.value})")
+        elif logs.status is Status.ERROR:
+            hold.append(f"{label}: 실행 중 실패해 오탐을 재지 못했다")
+        elif logs.status is not Status.OK:
+            notes.append(f"{label}: 평가할 수 없어 오탐 측정에서 뺐다({logs.status.value})")
+        else:
+            before = logs.hits_before or 0
+            added = logs.hits - before
+            measured = f"{label}: {logs.events}건 중 {logs.hits}건 걸렸다(고치기 전 {before}건)"
+            if added > BENIGN_LIMIT:
+                reject.append(f"{measured}. 늘어난 건수가 상한 {BENIGN_LIMIT}건을 넘는다")
+            elif added > 0:
+                hold.append(f"{measured}. 늘어난 {added}건을 사람이 봐야 한다")
+            elif logs.hits > BENIGN_LIMIT:
+                hold.append(f"{measured}. 늘지 않았지만 상한 {BENIGN_LIMIT}건을 넘는다")
+            else:
+                notes.append(measured)
+
+    if not any(logs.status is Status.OK for logs in evidence.benign):
+        hold.append("오탐을 잰 정상 로그가 하나도 없다")
+
+    if reject:
+        verdict = Verdict.REJECT
+    elif hold:
+        verdict = Verdict.HOLD
+    else:
+        verdict = Verdict.ADOPT
+    # 판정을 가른 사유가 먼저 오게 한다.
+    return Decision(verdict, tuple(reject + hold + notes))
