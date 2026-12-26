@@ -35,6 +35,8 @@ class Model:
     path_extra: bool = False  # 구분자를 겹쳐 써도 된다
     path_swap: bool = False  # `\\`와 `/`를 바꿔 써도 된다
     shorthands: bool = False  # 옵션 이름을 앞부분만 써도 된다
+    # 따옴표 쌍을 끼워도 되는 인자의 종류("argument", "value", "path", "url")
+    quote_types: frozenset[str] = frozenset()
     parameters: tuple[Parameter, ...] = ()
 
     @property
@@ -98,6 +100,7 @@ def _parse(exe: str, profile: dict[str, Any]) -> Model:
         path_extra=on_paths and bool(paths.get("ExtraSlashes")),
         path_swap=on_paths and bool(paths.get("SubstituteSlashes")),
         shorthands="Shorthands" in modifiers and bool(listed),
+        quote_types=frozenset((modifiers.get("QuoteInsertion") or {}).get("AppliesTo") or ()),
         parameters=tuple(listed),
     )
 

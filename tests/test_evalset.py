@@ -4,8 +4,7 @@ from pathlib import Path
 import pytest
 
 from sigma_repair_agent.evalset.build import (
-    DEV_KINDS,
-    HELD_OUT_KINDS,
+    ROUND_KINDS,
     Source,
     choose,
     command_digest,
@@ -110,20 +109,19 @@ def test_command_digest_ignores_case_and_spacing() -> None:
 
 
 def test_planned_rounds_write_marked_logs(tmp_path: Path) -> None:
-    records = [raw_record(REG, r"reg add HKLM\K /v a /d C:\Users\u\x.exe /f", 5)]
+    records = [raw_record(REG, r"reg add HKLM\K /v name /d C:\Users\u\x.exe /f", 5)]
     ctx = context(tmp_path, pairs={("reg", "add"): [("v", "d"), ("d", "f"), ("v", "f")]})
     out = tmp_path / "files"
-    dev = plan_rounds(source("item", ()), "dev", records, [0], ctx, out)
-    assert {r.kind for r in dev} <= set(DEV_KINDS)
-    rounds = plan_rounds(source("item", ()), "eval", records, [0], ctx, out)
+    rounds = plan_rounds(source("item", ()), records, [0], ctx, out)
     assert {r.kind for r in rounds} == {
         "rename",
         "relocate",
         "option_char",
         "arg_path",
         "option_order",
+        "quote_insert",
     }
-    assert rounds == plan_rounds(source("item", ()), "eval", records, [0], ctx, tmp_path / "again")
+    assert rounds == plan_rounds(source("item", ()), records, [0], ctx, tmp_path / "again")
     for rnd in rounds:
         assert rnd.scoring, rnd.kind
         (event,) = read_xml(out / instance_file("item", rnd.kind, "repair"), ReadReport())
@@ -183,8 +181,7 @@ def clean() -> Evalset:
         version="t",
         seed="t",
         sources={"sigma": "x"},
-        dev_kinds=DEV_KINDS,
-        held_out_kinds=HELD_OUT_KINDS,
+        kinds=ROUND_KINDS,
         items=(
             item("practice", "dev", "T1000", ("rename", "option_char")),
             item("exam", "eval", "T2000", ("rename", "relocate", "option_order"), recent=True),
@@ -211,7 +208,15 @@ def test_planted_leaks_are_caught() -> None:
         "샘플 파일": with_item(base, 0, sample_sha256=exam.sample_sha256),
         "명령": with_item(base, 0, command_sha256=exam.command_sha256),
         "2026년 이후": with_item(base, 0, recent=True),
-        "시험 전용 변형": with_item(base, 0, rounds=exam.rounds),
+        "목록에 없는 변형 종류": with_item(
+            base, 0, rounds=(dataclasses.replace(practice.rounds[0], kind="made_up"),)
+        ),
+        "같은 변형 종류의 회차가 두 번": with_item(
+            base,
+            1,
+            rounds=(*exam.rounds, dataclasses.replace(exam.rounds[0], scoring=())),
+        ),
+        "변형 종류 목록": dataclasses.replace(base, kinds=(*base.kinds, "rename")),
         "수정용이면서 채점용": with_item(
             base,
             0,

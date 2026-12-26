@@ -113,8 +113,57 @@ def test_option_order_needs_evidence_for_every_swapped_pair(tmp_path: Path) -> N
 def test_nothing_is_generated_without_evidence(tmp_path: Path) -> None:
     unknown = {"Image": r"C:\tools\custom.exe", "CommandLine": r"custom /a /b C:\x\y.txt"}
     ctx = context(tmp_path, pairs=ORDER)
-    for kind in ("option_char", "option_short", "arg_path", "option_order"):
+    for kind in ("option_char", "option_short", "arg_path", "option_order", "quote_insert"):
         assert candidates(kind, unknown, ctx) == [], kind
+
+
+def test_another_programs_command_line_is_left_alone(tmp_path: Path) -> None:
+    # powershell의 옵션 뒤에 reg의 명령줄이 이어진다. reg 쪽은 powershell의 근거로 바꾸지 않는다.
+    carried = {"Image": REG, "CommandLine": "reg query KEY /s powershell /nologo /noprofile"}
+    for kind in ("option_char", "quote_insert"):
+        for line in lines(kind, carried, tmp_path):
+            assert line.endswith(" powershell /nologo /noprofile"), (kind, line)
+    assert lines("option_char", carried, tmp_path)
+
+
+def unquoted(text: str) -> str:
+    return text.replace('"', "")
+
+
+def test_quotes_go_in_pairs_inside_one_argument(tmp_path: Path) -> None:
+    fields = {"Image": REG, "CommandLine": r"reg export HKLM\Software\Run /format:table out /y"}
+    made = lines("quote_insert", fields, tmp_path)
+    assert made == [
+        r'reg e"xpor"t HKLM\Software\Run /f"orma"t:table o"u"t /y',
+        r'reg e"x"port HKLM\Software\Run /f"o"rmat:table o"u"t /y',
+        r'reg expo"r"t HKLM\Software\Run /form"a"t:table o"u"t /y',
+    ]
+    for line in made:
+        # 따옴표를 떼면 원본과 같고, 레지스트리 키와 너무 짧은 옵션은 그대로다.
+        assert unquoted(line) == fields["CommandLine"]
+        assert all(token.count('"') in (0, 2) for token in line.split(" "))
+
+
+def test_quotes_stay_out_of_unlisted_and_risky_places(tmp_path: Path) -> None:
+    # 이미 따옴표가 있는 인자, `\\` 뒤, 목록이 허용하지 않은 종류(여기서는 경로)는 건드리지 않는다.
+    fields = {"Image": REG, "CommandLine": r'reg add "HKLM\Soft ware" /v C:\Users\a\b.exe'}
+    assert lines("quote_insert", fields, tmp_path) == [
+        r'reg a"d"d "HKLM\Soft ware" /v C:\Users\a\b.exe'
+    ]
+    # PowerShell은 자신의 옵션까지만이고, 이 목록에서는 옵션의 값도 허용되지 않았다.
+    shell = {"Image": PS, "CommandLine": "powershell -NoProfile -ep bypass -c Get-Process"}
+    assert lines("quote_insert", shell, tmp_path)[0] == (
+        'powershell -N"oProfil"e -ep bypass -c Get-Process'
+    )
+    # 와일드카드가 든 인자와, 목록이 경로를 허용하지 않을 때의 파일 이름은 그대로 둔다.
+    files = {"Image": REG, "CommandLine": "reg import backup.reg data*"}
+    assert lines("quote_insert", files, tmp_path)[0] == 'reg i"mpor"t backup.reg data*'
+    # 목록이 옵션을 허용하지 않은 실행 파일에서는 줄표가 둘인 옵션도 그대로 둔다.
+    long = {"Image": r"C:\tools\fetcher.exe", "CommandLine": "fetcher --output -k saved"}
+    assert lines("quote_insert", long, tmp_path)[0] == 'fetcher --output -k s"ave"d'
+    # cmd를 거치는 안쪽 명령에는 따옴표를 더하지 않는다.
+    inner = {"Image": r"C:\Windows\System32\cmd.exe", "CommandLine": "cmd /c reg export KEY out"}
+    assert lines("quote_insert", inner, tmp_path) == []
 
 
 @pytest.mark.parametrize("kind", sorted(KINDS))

@@ -57,8 +57,7 @@ class Evalset:
     version: str
     seed: str
     sources: dict[str, str]
-    dev_kinds: tuple[str, ...]
-    held_out_kinds: tuple[str, ...]
+    kinds: tuple[str, ...]  # 변형 종류 전부. 연습용과 시험용에 다 나온다
     items: tuple[Item, ...]
     excluded: tuple[tuple[str, str], ...]  # (룰 id, 뺀 이유)
 
@@ -108,8 +107,7 @@ def loads(text: str) -> Evalset:
         version=raw["version"],
         seed=raw["seed"],
         sources=raw["sources"],
-        dev_kinds=tuple(raw["dev_kinds"]),
-        held_out_kinds=tuple(raw["held_out_kinds"]),
+        kinds=tuple(raw["kinds"]),
         items=tuple(_item(i) for i in raw["items"]),
         excluded=tuple((e[0], e[1]) for e in raw["excluded"]),
     )

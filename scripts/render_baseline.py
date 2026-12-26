@@ -25,6 +25,7 @@ LABELS = {
     "relocate": "실행 파일 위치 변경",
     "arg_path": "인자의 경로 표기 변경",
     "option_order": "옵션 순서 변경",
+    "quote_insert": "따옴표 끼워 넣기",
 }
 SPLITS = {"dev": "연습용", "eval": "시험용"}
 
@@ -43,19 +44,17 @@ def composition(evalset: Evalset) -> list[str]:
         lines.append(f"| {label} | {len(items)} | {len(techniques)} | {recent} |")
     lines += [
         "",
-        "| 변형 종류 | 쓰이는 곳 | 연습용 회차 | 시험용 회차 | 시험용 채점 로그 |",
-        "|---|---|---|---|---|",
+        "| 변형 종류 | 연습용 회차 | 시험용 회차 | 시험용 채점 로그 |",
+        "|---|---|---|---|",
     ]
-    for kind in evalset.dev_kinds + evalset.held_out_kinds:
-        where = "연습용과 시험용" if kind in evalset.dev_kinds else "시험용에서만"
+    for kind in evalset.kinds:
         counts = {
             split: [r for i in evalset.split(split) for r in i.rounds if r.kind == kind]
             for split in SPLITS
         }
         scoring = sum(len(r.scoring) for r in counts["eval"])
         lines.append(
-            f"| {LABELS[kind]} | {where} | {len(counts['dev'])} | {len(counts['eval'])} |"
-            f" {scoring} |"
+            f"| {LABELS[kind]} | {len(counts['dev'])} | {len(counts['eval'])} | {scoring} |"
         )
     return lines
 
@@ -73,7 +72,7 @@ def raw_counts(evalset: Evalset, variants: dict) -> list[str]:
         "|---|---|---|---|---|---|---|",
     ]
     for split, label in SPLITS.items():
-        for kind in evalset.dev_kinds + evalset.held_out_kinds:
+        for kind in evalset.kinds:
             cells = [
                 variants["items"][i.id]["rounds"][kind]
                 for i in evalset.split(split)
@@ -122,15 +121,12 @@ def _rate(rate: Rate) -> str:
 
 
 def scorecards(evalset: Evalset, variants: dict, benign: dict) -> list[str]:
-    held_out = set(evalset.held_out_kinds)
+    def only(kind: str) -> Callable[[Round], bool]:
+        return lambda r: r.kind == kind
+
     subsets: list[tuple[str, Callable[[Item], bool], Callable[[Round], bool]]] = [
         ("시험용 전체", lambda i: i.split == "eval", lambda r: True),
-        (
-            "시험용, 연습 때 본 변형 종류",
-            lambda i: i.split == "eval",
-            lambda r: r.kind not in held_out,
-        ),
-        ("시험용, 처음 보는 변형 종류", lambda i: i.split == "eval", lambda r: r.kind in held_out),
+        *((f"시험용, {LABELS[k]}", lambda i: i.split == "eval", only(k)) for k in evalset.kinds),
         ("시험용, 2026년 이후 룰", lambda i: i.split == "eval" and i.recent, lambda r: True),
         ("연습용 전체", lambda i: i.split == "dev", lambda r: True),
     ]

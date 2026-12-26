@@ -54,7 +54,7 @@ def main() -> int:
     by_split = Counter(item.split for item in evalset.items)
     print(f"문항 {len(evalset.items)}개 (연습용 {by_split['dev']}, 시험용 {by_split['eval']})")
     print(f"제외 {len(evalset.excluded)}개")
-    for kind in evalset.dev_kinds + evalset.held_out_kinds:
+    for kind in evalset.kinds:
         rounds = [r for item in evalset.items for r in item.rounds if r.kind == kind]
         scoring = sum(len(r.scoring) for r in rounds)
         print(f"  {kind:13s} 회차 {len(rounds):4d}  채점용 로그 {scoring:4d}")

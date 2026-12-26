@@ -11,7 +11,7 @@ SYSMON = "Microsoft-Windows-Sysmon/Operational"
 
 
 def write_models(folder: Path) -> Path:
-    """실행 파일 두 개짜리 작은 목록을 만든다."""
+    """실행 파일 세 개짜리 작은 목록을 만든다."""
     folder.mkdir(parents=True, exist_ok=True)
     plain = {
         "OptionCharSubstitution": {"AppliesTo": ["argument"], "OutputOptionChars": ["/", "-"]},
@@ -21,11 +21,13 @@ def write_models(folder: Path) -> Path:
             "SubstituteSlashes": True,
             "ExtraSlashes": False,
         },
+        "QuoteInsertion": {"AppliesTo": ["argument", "value"]},
     }
     shell = {
         "OptionCharSubstitution": {"AppliesTo": ["argument"], "OutputOptionChars": ["-", "/"]},
         "Shorthands": {"AppliesTo": ["argument"]},
         "FilePathTransformer": {"AppliesTo": ["path"], "PathTraversal": True},
+        "QuoteInsertion": {"AppliesTo": ["argument"]},
     }
     arguments = [
         {"Arguments": ["-noprofile"], "ValueCount": 0},
@@ -33,7 +35,9 @@ def write_models(folder: Path) -> Path:
         {"Arguments": ["-executionpolicy", "-ep"], "ValueCount": 1},
         {"Arguments": ["-c", "-command"], "ValueCount": 1},
     ]
-    for name, modifiers, listed in (("reg", plain, []), ("powershell", shell, arguments)):
+    fetcher = {"QuoteInsertion": {"AppliesTo": ["value", "url", "path"]}}  # 옵션은 허용하지 않는다
+    models = (("reg", plain, []), ("powershell", shell, arguments), ("fetcher", fetcher, []))
+    for name, modifiers, listed in models:
         profile = {
             "platform": "windows",
             "executableVersion": "1.0",

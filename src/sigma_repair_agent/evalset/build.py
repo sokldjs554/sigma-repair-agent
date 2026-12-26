@@ -22,15 +22,22 @@ from sigma_repair_agent.sigma.runner import Status, run_rule
 from sigma_repair_agent.variants.mutations import KINDS, Candidate, Context, candidates
 from sigma_repair_agent.variants.xmllog import NotRepresentable, read_raw_records, write_checked
 
-VERSION = "1"
+VERSION = "2"
 # 예전 프로젝트 이름이 들어 있다. 바꾸면 고른 변형이 달라지므로 그대로 둔다.
 SEED = "ruleproof-evalset-1"
 RULE_DIRS = ("rules/windows", "rules-emerging-threats", "rules-threat-hunting")
-# 연습용 문항에는 앞의 종류만 나온다. 뒤의 종류는 시험용 문항에서 처음 나온다.
-# 결과를 보기 전에 정했다. 양쪽에 "실행 파일 쪽을 바꾸는 것"과 "인자 쪽을 바꾸는 것"이
-# 하나씩 들어가게 나눴다.
-DEV_KINDS = ("rename", "option_char", "option_short")
-HELD_OUT_KINDS = ("relocate", "arg_path", "option_order")
+# 모든 종류가 연습용과 시험용에 다 나온다. "알려 주지 않은 변형"은 종류를 미리 골라
+# 숨겨서가 아니라, 평가 때 종류마다 번갈아 그 종류의 지식을 빼고 돌려서 잰다
+# (`docs/evalset.md`). 순서는 표에 적는 순서일 뿐이다.
+ROUND_KINDS = (
+    "rename",
+    "relocate",
+    "option_char",
+    "option_short",
+    "arg_path",
+    "option_order",
+    "quote_insert",
+)
 RECENT_FROM = "2026-01-01"
 SCORING_PER_ROUND = 2
 _TECHNIQUE = re.compile(r"attack\.(t\d{4})(?:\.\d{3})?$")
@@ -184,7 +191,6 @@ def _edits(
 
 def plan_rounds(
     source: Source,
-    split: str,
     records: Sequence[Mapping[str, Any]],
     targets: Sequence[int],
     ctx: Context,
@@ -192,9 +198,8 @@ def plan_rounds(
 ) -> tuple[Round, ...]:
     """문항 하나의 회차를 정하고 변형 로그를 쓴다."""
     events = [normalize(record) for record in records]
-    kinds = DEV_KINDS if split == "dev" else DEV_KINDS + HELD_OUT_KINDS
     rounds: list[Round] = []
-    for kind in kinds:
+    for kind in ROUND_KINDS:
         per_target = [
             {c.param: c for c in candidates(kind, events[index].fields, ctx)} for index in targets
         ]
@@ -270,7 +275,7 @@ def build(sigma: Path, ctx: Context, out_dir: Path, sources_info: dict[str, str]
         records, indexes = loaded[source.id]
         wanted = targets[source.id]
         try:
-            rounds = plan_rounds(source, sides[source.id], records, indexes, ctx, out_dir)
+            rounds = plan_rounds(source, records, indexes, ctx, out_dir)
         except NotRepresentable as exc:
             excluded.append((source.id, f"샘플을 XML로 옮기면 내용이 달라진다: {exc}"))
             for partial in out_dir.glob(f"{source.id}.*.xml"):
@@ -297,11 +302,10 @@ def build(sigma: Path, ctx: Context, out_dir: Path, sources_info: dict[str, str]
         version=VERSION,
         seed=SEED,
         sources=sources_info,
-        dev_kinds=DEV_KINDS,
-        held_out_kinds=HELD_OUT_KINDS,
+        kinds=ROUND_KINDS,
         items=tuple(items),
         excluded=tuple(excluded),
     )
 
 
-__all__ = ["DEV_KINDS", "HELD_OUT_KINDS", "KINDS", "build", "discover", "split_sources"]
+__all__ = ["KINDS", "ROUND_KINDS", "build", "discover", "split_sources"]

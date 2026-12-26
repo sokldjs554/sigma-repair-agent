@@ -1,4 +1,4 @@
-{"engine_version": "1", "evalset_sha256": "e22e3a9d96cd1e065b8e39472ce7b61a91680ffcbc10ed266b9a77b95b8a2f6e", "sets": {"win10": {"events": 784156, "logset_sha256": "7ba6774928f053292899b4d70a6ccb4543e4cc2a4a4a1d8150996dcf0c86d4b4"}, "win7": {"events": 130028, "logset_sha256": "532ab83e474036e71ce491ad943f945f04bc796b6613b2e3f5a6abb109a86093"}}, "sigma_commit": "7e5653f48a85fd2e12f79f2ead7451776e49dce0", "items": {
+{"engine_version": "1", "evalset_sha256": "c47a9c2fb70dbadc5576ff0431a62a7ce5534ad99af956367b9f0b183d5c0fa8", "sets": {"win10": {"events": 784156, "logset_sha256": "7ba6774928f053292899b4d70a6ccb4543e4cc2a4a4a1d8150996dcf0c86d4b4"}, "win7": {"events": 130028, "logset_sha256": "532ab83e474036e71ce491ad943f945f04bc796b6613b2e3f5a6abb109a86093"}}, "sigma_commit": "7e5653f48a85fd2e12f79f2ead7451776e49dce0", "items": {
 "0022869c-49f7-4ff2-ba03-85ac42ddac58": {"win10": 0, "win7": 0},
 "02030f2f-6199-49ec-b258-ea71b07e03dc": {"win10": 0, "win7": 0},
 "056c7317-9a09-4bd4-9067-d051312752ea": {"win10": 0, "win7": 0},

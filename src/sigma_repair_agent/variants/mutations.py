@@ -41,6 +41,9 @@ RELOCATE_POOL: dict[str, tuple[str, ...]] = {
 TERMINAL = {"powershell": frozenset({"command", "c", "file", "encodedcommand"})}
 _ABSOLUTE_PATH = re.compile(r'(?:[A-Za-z]:\\|\\\\)[^"*?<>|]*')
 _SEPARATOR = re.compile(r"(?<=[^\\/])[\\/](?=[^\\/])")
+_REGISTRY_KEY = re.compile(r"(?:\\\\[^\\]+\\)?HK(?:LM|CU|CR|U|CC|EY_)", re.IGNORECASE)
+_FILE_NAME = re.compile(r"[^/:=]+\.[A-Za-z0-9]{1,5}")
+_ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 ORDER_EVIDENCE_FILE = Path(__file__).with_name("option_order.yml")
 MAX_ORDER_UNITS = 6
 
@@ -178,9 +181,24 @@ def _supported(fields: Fields, ctx: Context) -> list[tuple[Command, Model | None
         return []
     out = []
     for command in split_commands(image, command_line):
+        command = _own_part(command, ctx)
         model = ctx.catalog.get(command.exe)
         out.append((command, model, _option_region(command, model)))
     return out
+
+
+def _own_part(command: Command, ctx: Context) -> Command:
+    """인자 자리에 문법이 따로 있는 다른 프로그램이 나오면 그 앞까지만 이 명령으로 본다.
+
+    `psexec -s reg save ...`에서 `reg` 뒤는 reg의 명령줄이다. psexec에 대한 근거로 그 부분을
+    바꿀 수는 없다. 프로그램 이름이 아니라 그냥 값이었다면 변형을 덜 만들 뿐이다.
+    """
+    for i, token in enumerate(command.tokens[1:], start=1):
+        if " " in token.bare or parse_option(token) is not None:
+            continue
+        if ctx.catalog.get(stem(token.bare)) is not None:
+            return Command(command.exe, command.tokens[:i])
+    return command
 
 
 def option_char(fields: Fields, ctx: Context) -> list[Candidate]:
@@ -269,6 +287,82 @@ def arg_path(fields: Fields, ctx: Context) -> list[Candidate]:
                             evidence=model.evidence,
                         )
                     )
+    return out
+
+
+def _quote_type(token: Token) -> str:
+    """목록이 인자를 나누는 네 종류 가운데 이 토큰이 어디에 드는가."""
+    if "://" in token.text:
+        return "url"
+    # `--output`처럼 줄표가 둘인 옵션도 옵션이다.
+    if parse_option(token) is not None or token.text.startswith("-"):
+        return "argument"
+    # 폴더 없이 쓴 파일 이름도 경로로 본다. 목록이 경로를 뺀 실행 파일에서 건드리지 않기 위해서다.
+    if "\\" in token.text or _FILE_NAME.fullmatch(token.text):
+        return "path"
+    return "value"
+
+
+def _quote_slots(text: str) -> list[int]:
+    """따옴표 쌍을 끼울 수 있는 자리. 한 쌍은 `:`나 `=`로 나뉜 조각 하나 안에 둔다.
+
+    목록을 만든 도구는 글자와 숫자, `-`, `/` 뒤에 같은 부류의 글자가 이어질 때 따옴표를
+    끼운다. 여기서는 그보다 좁게, 양쪽이 모두 글자나 숫자인 자리만 쓴다. `\\` 바로 뒤의
+    따옴표는 다른 뜻이 되므로 생기지 않게 한다.
+    """
+    start = 0
+    for end in [i for i, c in enumerate(text) if c in ":="] + [len(text)]:
+        slots = [
+            i + 1 for i in range(start, end - 1) if text[i] in _ALNUM and text[i + 1] in _ALNUM
+        ]
+        if len(slots) >= 2:
+            return slots
+        start = end + 1
+    return []
+
+
+def _with_quotes(text: str, first: int, second: int) -> str:
+    return text[:first] + '"' + text[first:second] + '"' + text[second:]
+
+
+def quote_insert(fields: Fields, ctx: Context) -> list[Candidate]:
+    """인자 안에 따옴표 한 쌍을 끼운다(`/transfer` → `/tr"ansf"er`).
+
+    Windows 프로그램은 대부분 명령줄을 인자로 나눌 때 이런 따옴표를 떼어 내므로 같은
+    인자를 받는다. 실행 파일마다 다르므로, 목록이 그 실행 파일의 그 종류 인자에 대해
+    확인한 경우에만 만든다. 한 변형은 바꿀 수 있는 인자 전부에 같은 방식으로 적용한다.
+    룰이 어느 인자를 보든 변형이 그 인자에 닿게 하기 위해서다.
+    """
+    own = stem(fields.get("Image", ""))
+    out = []
+    for command, model, region in _supported(fields, ctx):
+        # cmd를 거치는 안쪽 명령은 건드리지 않는다. cmd는 따옴표의 수에 따라 맨 앞과 맨 뒤의
+        # 따옴표를 떼기도 해서, 따옴표를 더하면 다른 명령이 될 수 있다.
+        if model is None or not model.quote_types or command.exe != own:
+            continue
+        slots = {}
+        for token in region if model.parameters else command.tokens[1:]:
+            # 와일드카드가 든 인자는 따옴표 안에서 펼쳐지지 않는 프로그램이 있어 건드리지 않는다.
+            if set('"*?') & set(token.text) or _REGISTRY_KEY.match(token.text):
+                continue
+            if _quote_type(token) in model.quote_types and (found := _quote_slots(token.text)):
+                slots[token] = found
+        if not slots:
+            continue
+        forms = {"wide": (0, -1), "head": (0, 1), "tail": (-2, -1)}
+        for form, (first, second) in forms.items():
+            new = splice(
+                fields["CommandLine"],
+                [(t, _with_quotes(t.text, s[first], s[second])) for t, s in slots.items()],
+            )
+            out.append(
+                Candidate(
+                    "quote_insert",
+                    f"form={form}",
+                    (("CommandLine", new),),
+                    evidence=model.evidence + ", QuoteInsertion",
+                )
+            )
     return out
 
 
@@ -362,7 +456,7 @@ EVIDENCE = {
     "relocate": "MITRE ATT&CK T1036.003; Atomic Red Team T1036.003의 복사 실행 시험",
 }
 
-# 종류의 이름 → (규칙, 사용자와 합의한 네 갈래 중 어디에 속하는가)
+# 종류의 이름 → (규칙, 사용자와 합의한 갈래 중 어디에 속하는가)
 KINDS: dict[str, tuple[Callable[[Fields, Context], list[Candidate]], str]] = {
     "rename": (rename, "파일 이름 변경"),
     "relocate": (relocate, "경로 변경"),
@@ -370,6 +464,8 @@ KINDS: dict[str, tuple[Callable[[Fields, Context], list[Candidate]], str]] = {
     "option_char": (option_char, "옵션의 다른 표기"),
     "option_short": (option_short, "옵션의 다른 표기"),
     "option_order": (option_order, "옵션 순서"),
+    # 네 갈래를 정한 뒤, 사람이 쓴 룰의 결과와 공개된 다른 측정을 보고 사용자와 함께 더했다.
+    "quote_insert": (quote_insert, "따옴표 끼워 넣기"),
 }
 
 

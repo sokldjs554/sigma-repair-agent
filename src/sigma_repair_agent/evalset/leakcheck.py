@@ -1,6 +1,7 @@
 """평가셋에서 정답이 새는 길을 찾는다. 하나라도 있으면 평가를 돌리지 않는다.
 
-연습용은 에이전트를 만드는 동안 들여다보는 문항이고 시험용은 마지막에만 쓰는 문항이다.
+연습용은 에이전트를 만드는 동안 들여다보고 예시를 뽑는 문항이고, 시험용은 마지막에만
+쓰는 문항이다.
 수정용 로그는 놓쳤을 때 수정 과정에 보여 주고, 채점용 로그는 보여 주지 않는다.
 """
 
@@ -45,15 +46,16 @@ def check(evalset: Evalset) -> list[str]:
         if item.recent:
             problems.append(f"2026년 이후 룰이 연습용에 있다: {item.id}")
 
-    # 3. 시험 전용 변형 종류는 연습용 문항에 나오지 않는다.
-    if set(evalset.dev_kinds) & set(evalset.held_out_kinds):
-        problems.append("연습용 변형 종류와 시험 전용 변형 종류가 겹친다")
+    # 3. 회차의 변형 종류는 목록에 적힌 것이고, 한 문항에 같은 종류가 두 번 나오지 않는다.
+    #    종류마다 번갈아 그 종류의 지식을 빼고 재므로, 회차가 어느 종류인지가 분명해야 한다.
+    if len(set(evalset.kinds)) != len(evalset.kinds) or not set(evalset.kinds) <= set(KINDS):
+        problems.append("변형 종류 목록에 모르는 종류가 있거나 같은 종류가 두 번 있다")
     for item in evalset.items:
-        for rnd in item.rounds:
-            if rnd.kind not in KINDS:
-                problems.append(f"{item.id}: 모르는 변형 종류 {rnd.kind}")
-            elif item.split == "dev" and rnd.kind not in evalset.dev_kinds:
-                problems.append(f"{item.id}: 연습용 문항에 시험 전용 변형 {rnd.kind}이(가) 있다")
+        kinds = [rnd.kind for rnd in item.rounds]
+        for kind in sorted(set(kinds) - set(evalset.kinds)):
+            problems.append(f"{item.id}: 목록에 없는 변형 종류 {kind}")
+        if len(set(kinds)) != len(kinds):
+            problems.append(f"{item.id}: 같은 변형 종류의 회차가 두 번 있다")
 
     # 4. 수정 과정에 보여 주는 로그와 채점용 로그가 겹치지 않는다. 원본과도 겹치지 않는다.
     repair = {r.repair.sha256 for i in evalset.items for r in i.rounds}
