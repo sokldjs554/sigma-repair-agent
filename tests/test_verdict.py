@@ -1,7 +1,6 @@
 """U1(채택·보류·기각 기준)이 지켜야 할 성질.
 
 구체적인 기준값은 정하지 않는다. 어떤 기준을 고르든 어겨서는 안 되는 것만 적었다.
-`decide`를 구현하기 전에는 xfail로 표시된다.
 """
 
 import dataclasses
@@ -9,16 +8,9 @@ import dataclasses
 import pytest
 
 from ruleproof.sigma.runner import Status
-from ruleproof.verdict import AttackCheck, BenignCheck, Decision, Evidence, Verdict, decide
+from ruleproof.verdict import AttackCheck, BenignCheck, Evidence, Verdict, decide
 
 RANK = {Verdict.REJECT: 0, Verdict.HOLD: 1, Verdict.ADOPT: 2}
-
-
-def judge(evidence: Evidence) -> Decision:
-    try:
-        return decide(evidence)
-    except NotImplementedError:
-        pytest.xfail("U1은 사용자 과제이고 아직 구현 전이다")
 
 
 def attack(
@@ -42,28 +34,28 @@ CLEAN = Evidence(
 
 def test_clean_fix_is_adopted() -> None:
     # 놓친 공격을 잡고, 예전 공격도 전부 잡고, 정상 로그에서 한 건도 걸리지 않는다.
-    assert judge(CLEAN).verdict is Verdict.ADOPT
+    assert decide(CLEAN).verdict is Verdict.ADOPT
 
 
 def test_every_decision_explains_itself() -> None:
     for evidence in (CLEAN, dataclasses.replace(CLEAN, target=attack(hits=0))):
-        decision = judge(evidence)
+        decision = decide(evidence)
         assert decision.reasons and all(reason.strip() for reason in decision.reasons)
 
 
 def test_fix_that_still_misses_the_attack_is_not_adopted() -> None:
-    assert judge(dataclasses.replace(CLEAN, target=attack(hits=0))).verdict is not Verdict.ADOPT
+    assert decide(dataclasses.replace(CLEAN, target=attack(hits=0))).verdict is not Verdict.ADOPT
 
 
 def test_fix_that_breaks_an_earlier_detection_is_not_adopted() -> None:
     broken = (attack("round-1", before=True), attack("round-2", hits=0, before=True))
-    assert judge(dataclasses.replace(CLEAN, earlier_attacks=broken)).verdict is not Verdict.ADOPT
+    assert decide(dataclasses.replace(CLEAN, earlier_attacks=broken)).verdict is not Verdict.ADOPT
 
 
 @pytest.mark.parametrize("status", [Status.INVALID_RULE, Status.UNSUPPORTED])
 def test_rule_that_cannot_run_is_rejected(status: Status) -> None:
     evidence = dataclasses.replace(CLEAN, target=attack(hits=0, status=status))
-    assert judge(evidence).verdict is Verdict.REJECT
+    assert decide(evidence).verdict is Verdict.REJECT
 
 
 @pytest.mark.parametrize("status", [Status.UNVERIFIABLE, Status.ERROR])
@@ -76,26 +68,38 @@ def test_unverified_is_never_treated_as_passed(status: Status) -> None:
             CLEAN, earlier_attacks=(attack("round-1", hits=0, status=status, before=True),)
         ),
     ):
-        assert judge(evidence).verdict is not Verdict.ADOPT
+        assert decide(evidence).verdict is not Verdict.ADOPT
 
 
 def test_no_benign_logs_means_false_positives_were_not_measured() -> None:
-    assert judge(dataclasses.replace(CLEAN, benign=())).verdict is not Verdict.ADOPT
+    assert decide(dataclasses.replace(CLEAN, benign=())).verdict is not Verdict.ADOPT
 
 
 def test_more_benign_hits_never_improve_the_verdict() -> None:
-    previous = RANK[judge(CLEAN).verdict]
+    previous = RANK[decide(CLEAN).verdict]
     for hits in (1, 5, 50, 5000):
         evidence = dataclasses.replace(CLEAN, benign=(benign(hits=hits), benign("win2022")))
-        current = RANK[judge(evidence).verdict]
+        current = RANK[decide(evidence).verdict]
         assert current <= previous, f"{hits} benign hits gave a better verdict than fewer hits"
         previous = current
 
 
 def test_rule_that_fires_on_everything_is_not_adopted() -> None:
     evidence = dataclasses.replace(CLEAN, benign=(benign(hits=100_000), benign("win2022")))
-    assert judge(evidence).verdict is not Verdict.ADOPT
+    assert decide(evidence).verdict is not Verdict.ADOPT
 
 
 def test_same_evidence_gives_same_decision() -> None:
-    assert judge(CLEAN) == judge(CLEAN)
+    assert decide(CLEAN) == decide(CLEAN)
+
+
+def test_partial_benign_measurement_is_stated_first() -> None:
+    skipped = benign("win7", status=Status.UNVERIFIABLE)
+    partial = decide(dataclasses.replace(CLEAN, benign=(benign("win10"), skipped, skipped)))
+    assert partial.verdict is Verdict.ADOPT  # 판정은 바꾸지 않는다
+    assert "3묶음 중 1묶음" in partial.reasons[0]
+    # 기각이나 보류일 때도 맨 앞에 온다.
+    noisy = decide(dataclasses.replace(CLEAN, benign=(benign(hits=5000), skipped)))
+    assert noisy.verdict is Verdict.REJECT and "2묶음 중 1묶음" in noisy.reasons[0]
+    # 전부 쟀으면 적지 않는다.
+    assert not any("묶음에서만" in reason for reason in decide(CLEAN).reasons)

@@ -88,8 +88,9 @@ class Decision:
 #    공격 하나가 이후의 모든 수정을 막는다.
 #
 # 과제에 없지만 정해야 했던 것: 정상 로그 일부만 UNVERIFIABLE이면 그 묶음은 측정에서 빼고 사유에
-# 적는다. 측정된 묶음이 하나도 없으면 보류다. 전부 측정돼야 한다고 하면 win7-x86 묶음 하나만으로
-# SigmaHQ 룰 3,042개 중 517개(17%)가 룰의 품질과 무관하게 보류된다. ERROR는 하나라도 있으면 보류다.
+# 적는다. 몇 묶음 중 몇 묶음을 쟀는지는 사유 맨 앞에 밝힌다. 측정된 묶음이 하나도 없으면 보류다.
+# 전부 측정돼야 한다고 하면 win7-x86 묶음 하나만으로 SigmaHQ 룰 3,042개 중 517개(17%)가 룰의 품질과
+# 무관하게 보류된다. ERROR는 하나라도 있으면 보류다.
 
 # 묶음 하나에서 사람이 하나씩 볼 만한 건수의 상한. 알려진 오탐을 뺀 뒤에도 남은 SigmaHQ 룰 세 개는
 # 3~4건이었고, 일부러 넓게 쓴 룰은 Windows 7 묶음에서 27건이었다. 그 사이의 값으로 골랐다.
@@ -153,8 +154,16 @@ def decide(evidence: Evidence) -> Decision:
             else:
                 notes.append(measured)
 
-    if not any(logs.status is Status.OK for logs in evidence.benign):
+    measured_sets = sum(logs.status is Status.OK for logs in evidence.benign)
+    if measured_sets == 0:
         hold.append("오탐을 잰 정상 로그가 하나도 없다")
+
+    # 일부 묶음에서만 쟀으면 "0건"의 근거가 그만큼 약하다. 판정은 바꾸지 않고 맨 앞에 밝힌다.
+    coverage: list[str] = []
+    if 0 < measured_sets < len(evidence.benign):
+        coverage.append(
+            f"정상 로그 {len(evidence.benign)}묶음 중 {measured_sets}묶음에서만 오탐을 쟀다"
+        )
 
     if reject:
         verdict = Verdict.REJECT
@@ -162,5 +171,5 @@ def decide(evidence: Evidence) -> Decision:
         verdict = Verdict.HOLD
     else:
         verdict = Verdict.ADOPT
-    # 판정을 가른 사유가 먼저 오게 한다.
-    return Decision(verdict, tuple(reject + hold + notes))
+    # 측정 범위 다음에는 판정을 가른 사유가 먼저 오게 한다.
+    return Decision(verdict, tuple(coverage + reject + hold + notes))
