@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from ruleproof.data.manifest import sha256_of
+from sigma_repair_agent.data.manifest import sha256_of
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_MANIFEST = ROOT / "data" / "evalset" / "manifest.json"

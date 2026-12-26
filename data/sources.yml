@@ -1,5 +1,5 @@
 # 평가와 개발에 쓰는 외부 자료 목록.
-# 자료 자체는 저장소에 넣지 않는다. `python -m ruleproof.data.fetch <이름>`으로 받고,
+# 자료 자체는 저장소에 넣지 않는다. `python -m sigma_repair_agent.data.fetch <이름>`으로 받고,
 # 크기와 sha256이 아래 값과 다르면 쓰지 않는다.
 verified_on: "2026-12-26"
 

@@ -1,6 +1,8 @@
-# ruleproof
+# 탐지룰 자동 개선 에이전트
 
-놓친 공격 로그를 받아 탐지룰(Sigma)을 고치고, 예전 공격과 정상 로그에 다시 돌려 검증하는 도구.
+`sigma-repair-agent` · 놓친 공격 로그를 받아 탐지룰(Sigma)을 고치고, 새 변형과 예전 공격, 정상 로그에 다시 돌려 검증한다.
+
+"자동 개선"은 수정안을 만들고 검증하는 데까지다. 운영 장비에 룰을 적용하지 않는다.
 
 > **현재 상태: 2단계.** 룰 실행기와, 변형 로그로 만든 고정된 평가셋까지 있다. 룰을 고치는 에이전트와 화면은 아직 없다. 계획은 [`docs/roadmap.md`](docs/roadmap.md)에 있다.
 
@@ -36,17 +38,17 @@ make test-all  # DB가 필요한 테스트까지
 공개된 공격 녹화 로그 하나를 받아 이벤트 저장소로 만든다.
 
 ```bash
-uv run python -m ruleproof.data.fetch sigma attack-t1003.001-atomic
+uv run python -m sigma_repair_agent.data.fetch sigma attack-t1003.001-atomic
 ```
 
 ```bash
-uv run python -m ruleproof.cli ingest data/cache/attack-t1003.001-atomic --name t1003 --out data/cache/t1003.sqlite
+uv run python -m sigma_repair_agent.cli ingest data/cache/attack-t1003.001-atomic --name t1003 --out data/cache/t1003.sqlite
 ```
 
 SigmaHQ의 룰 하나를 그 로그에 돌린다.
 
 ```bash
-uv run python -m ruleproof.cli run data/cache/sigma/rules/windows/process_access/proc_access_win_lsass_memdump.yml data/cache/t1003.sqlite
+uv run python -m sigma_repair_agent.cli run data/cache/sigma/rules/windows/process_access/proc_access_win_lsass_memdump.yml data/cache/t1003.sqlite
 ```
 
 ### 공식 도구와의 대조를 다시 돌리기

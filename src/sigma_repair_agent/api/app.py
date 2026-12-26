@@ -1,10 +1,10 @@
 from fastapi import FastAPI, Response
 
-from ruleproof import __version__
-from ruleproof.config import get_settings
-from ruleproof.db.connection import ping
+from sigma_repair_agent import __version__
+from sigma_repair_agent.config import get_settings
+from sigma_repair_agent.db.connection import ping
 
-app = FastAPI(title="ruleproof", version=__version__)
+app = FastAPI(title="sigma-repair-agent", version=__version__)
 
 
 @app.get("/healthz")

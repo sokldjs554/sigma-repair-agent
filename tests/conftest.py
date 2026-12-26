@@ -12,9 +12,9 @@ def _url(name: str) -> str:
 
 @pytest.fixture
 def app_db_url() -> str:
-    return _url("RULEPROOF_DATABASE_URL")
+    return _url("SIGMA_REPAIR_DATABASE_URL")
 
 
 @pytest.fixture
 def readonly_db_url() -> str:
-    return _url("RULEPROOF_READONLY_DATABASE_URL")
+    return _url("SIGMA_REPAIR_READONLY_DATABASE_URL")

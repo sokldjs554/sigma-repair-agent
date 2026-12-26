@@ -10,9 +10,9 @@ import json
 import sys
 from collections.abc import Callable
 
-from ruleproof.evalset.model import ROOT, Evalset, Item, Round, load
-from ruleproof.evalset.outcomes import human_rule_outcomes
-from ruleproof.scoring import Rate, score
+from sigma_repair_agent.evalset.model import ROOT, Evalset, Item, Round, load
+from sigma_repair_agent.evalset.outcomes import human_rule_outcomes
+from sigma_repair_agent.scoring import Rate, score
 
 DOC = ROOT / "docs" / "evalset.md"
 VARIANTS = ROOT / "reports" / "baseline-variants.json"

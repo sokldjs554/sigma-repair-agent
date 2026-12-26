@@ -1,7 +1,7 @@
 """목록에 있는 자료를 받아 `data/cache/`에 두고 해시를 검증한다.
 
-python -m ruleproof.data.fetch --list
-python -m ruleproof.data.fetch evtx-sigma-checker baseline-win7-x86
+python -m sigma_repair_agent.data.fetch --list
+python -m sigma_repair_agent.data.fetch evtx-sigma-checker baseline-win7-x86
 """
 
 import argparse
@@ -11,7 +11,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from ruleproof.data.manifest import (
+from sigma_repair_agent.data.manifest import (
     ChecksumMismatch,
     FileSource,
     GitSource,

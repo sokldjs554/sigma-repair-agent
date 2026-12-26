@@ -3,7 +3,7 @@
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
-from ruleproof.logs.store import build_store
+from sigma_repair_agent.logs.store import build_store
 
 SYSMON = "Microsoft-Windows-Sysmon/Operational"
 NS = "http://schemas.microsoft.com/win/2004/08/events/event"

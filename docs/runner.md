@@ -166,7 +166,7 @@ Zircolite도 룰을 SQL로 바꿀 때 우리와 같은 라이브러리(pySigma�
 ## 재현
 
 ```bash
-uv run python -m ruleproof.data.fetch sigma evtx-sigma-checker baseline-win7-x86
+uv run python -m sigma_repair_agent.data.fetch sigma evtx-sigma-checker baseline-win7-x86
 ```
 
 ```bash

@@ -4,12 +4,12 @@ from importlib import resources
 
 import psycopg
 
-from ruleproof.config import get_settings
-from ruleproof.db.connection import connect
+from sigma_repair_agent.config import get_settings
+from sigma_repair_agent.db.connection import connect
 
 
 def _migrations() -> list[tuple[str, str]]:
-    root = resources.files("ruleproof.db") / "migrations"
+    root = resources.files("sigma_repair_agent.db") / "migrations"
     files = sorted((p for p in root.iterdir() if p.name.endswith(".sql")), key=lambda p: p.name)
     return [(p.name, p.read_text(encoding="utf-8")) for p in files]
 

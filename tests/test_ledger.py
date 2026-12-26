@@ -4,16 +4,16 @@ from pathlib import Path
 import psycopg
 import pytest
 
-from ruleproof.db.connection import connect
-from ruleproof.db.ledger import (
+from sigma_repair_agent.db.connection import connect
+from sigma_repair_agent.db.ledger import (
     NondeterministicResult,
     record_logset,
     record_rule_version,
     record_run,
 )
-from ruleproof.db.migrate import migrate
-from ruleproof.logs.store import open_readonly, read_meta
-from ruleproof.sigma.runner import RunResult, Status, run_rule
+from sigma_repair_agent.db.migrate import migrate
+from sigma_repair_agent.logs.store import open_readonly, read_meta
+from sigma_repair_agent.sigma.runner import RunResult, Status, run_rule
 from tests.logs_helper import make_store, process, rule
 
 pytestmark = pytest.mark.integration

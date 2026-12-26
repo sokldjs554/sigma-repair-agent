@@ -7,8 +7,8 @@ import dataclasses
 
 import pytest
 
-from ruleproof.sigma.runner import Status
-from ruleproof.verdict import AttackCheck, BenignCheck, Evidence, Verdict, decide
+from sigma_repair_agent.sigma.runner import Status
+from sigma_repair_agent.verdict import AttackCheck, BenignCheck, Evidence, Verdict, decide
 
 RANK = {Verdict.REJECT: 0, Verdict.HOLD: 1, Verdict.ADOPT: 2}
 

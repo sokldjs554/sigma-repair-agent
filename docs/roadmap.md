@@ -1,4 +1,4 @@
-# ruleproof 개발 로드맵
+# 탐지룰 자동 개선 에이전트 개발 로드맵
 
 탐지룰이 놓친 공격의 로그를 받아 룰을 고치고, 예전 공격과 정상 로그에 다시 돌려 검증한 뒤 **채택 / 보류 / 기각**을 근거와 함께 내는 도구를 만든다. 회차가 쌓일수록 처음 보는 변형을 수정 없이 더 많이 잡는지를 측정하는 것이 목표다.
 
@@ -51,7 +51,7 @@
 **한 일**
 
 - [Claude] 공격 샘플, 정상 로그, 공격 녹화 로그를 실제로 받아 기존 룰을 실행했다. 결과는 [`data-sources.md`](data-sources.md).
-- [Claude] 외부 자료 목록과 검증 도구(`data/sources.yml`, `ruleproof.data.fetch`): 버전과 sha256을 고정하고 다르면 거부한다.
+- [Claude] 외부 자료 목록과 검증 도구(`data/sources.yml`, `sigma_repair_agent.data.fetch`): 버전과 sha256을 고정하고 다르면 거부한다.
 - [Claude] PostgreSQL과 앱 컨테이너, 조회 전용 DB 역할, 마이그레이션, 상태 확인 API.
 - [Claude] 린트, 타입 검사, 테스트 17개, CI 설정.
 
@@ -137,8 +137,8 @@
 
 | 과제 | 상태 | 어디에 |
 |---|---|---|
-| 변형 생성기와 근거 | 끝 | [`variants.md`](variants.md), `ruleproof.variants` |
-| 회차 시나리오, 연습용·시험용 분리, 최신 구간 | 끝 | [`evalset.md`](evalset.md), `ruleproof.evalset` |
+| 변형 생성기와 근거 | 끝 | [`variants.md`](variants.md), `sigma_repair_agent.variants` |
+| 회차 시나리오, 연습용·시험용 분리, 최신 구간 | 끝 | [`evalset.md`](evalset.md), `sigma_repair_agent.evalset` |
 | 누수 검사와 평가셋 해시 고정 | 끝 | `scripts/check_evalset.py`, `data/evalset/` |
 | 사람이 쓴 룰의 원자료 | 끝 | `reports/baseline-*.json`, `evalset.md`의 "현재 값" |
 | U2 채점 함수 | 사용자 과제, 시작 전 | [`tasks/U2.md`](tasks/U2.md) |
@@ -267,7 +267,7 @@
 
 | 결정 | 기본값 |
 |---|---|
-| GitHub 저장소 이름 | `ruleproof`로 정함 |
+| GitHub 저장소 이름 | `sigma-repair-agent`로 정함 (처음 이름은 `ruleproof`) |
 | 로컬 LLM을 돌릴 장비 | 없음. 3단계 전에 사양을 듣는다 |
 | 사용자 과제 U1~U6의 범위 | 이 문서대로. 늘리거나 줄일 수 있다 |
 | 네트워크 탐지룰(SNORT, Suricata) | 핵심 범위에서 뺀다. 정상 네트워크 로그를 찾지 못했다 |

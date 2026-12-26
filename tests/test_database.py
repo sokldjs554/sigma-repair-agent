@@ -1,8 +1,8 @@
 import psycopg
 import pytest
 
-from ruleproof.db.connection import connect
-from ruleproof.db.migrate import migrate
+from sigma_repair_agent.db.connection import connect
+from sigma_repair_agent.db.migrate import migrate
 
 pytestmark = pytest.mark.integration
 

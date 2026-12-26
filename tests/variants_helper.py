@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ruleproof.variants.catalog import Catalog
-from ruleproof.variants.mutations import Context
+from sigma_repair_agent.variants.catalog import Catalog
+from sigma_repair_agent.variants.mutations import Context
 
 SYSMON = "Microsoft-Windows-Sysmon/Operational"
 

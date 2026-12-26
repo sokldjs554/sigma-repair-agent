@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ruleproof.evalset.build import (
+from sigma_repair_agent.evalset.build import (
     DEV_KINDS,
     HELD_OUT_KINDS,
     Source,
@@ -12,8 +12,8 @@ from ruleproof.evalset.build import (
     plan_rounds,
     split_sources,
 )
-from ruleproof.evalset.leakcheck import check
-from ruleproof.evalset.model import (
+from sigma_repair_agent.evalset.leakcheck import check
+from sigma_repair_agent.evalset.model import (
     Evalset,
     EvalsetMismatch,
     Instance,
@@ -26,8 +26,8 @@ from ruleproof.evalset.model import (
     loads,
     verify_files,
 )
-from ruleproof.logs.readers import ReadReport, read_xml
-from ruleproof.variants.xmllog import SYNTHETIC_FIELD
+from sigma_repair_agent.logs.readers import ReadReport, read_xml
+from sigma_repair_agent.variants.xmllog import SYNTHETIC_FIELD
 from tests.variants_helper import context, raw_record
 
 REG = r"C:\Windows\System32\reg.exe"

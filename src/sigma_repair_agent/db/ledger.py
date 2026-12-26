@@ -11,7 +11,7 @@ from typing import Literal
 import psycopg
 from psycopg.types.json import Jsonb
 
-from ruleproof.sigma.runner import RunResult, Status, rule_digest
+from sigma_repair_agent.sigma.runner import RunResult, Status, rule_digest
 
 Origin = Literal["sigmahq", "user", "agent", "test"]
 LogsetKind = Literal["attack", "benign", "synthetic", "upload"]

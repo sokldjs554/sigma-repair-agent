@@ -4,14 +4,14 @@
 # 도구 설명이 아니라 이 권한으로 강제한다.
 set -euo pipefail
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-  -v app_pw="$RULEPROOF_APP_PASSWORD" -v ro_pw="$RULEPROOF_RO_PASSWORD" <<'SQL'
-CREATE ROLE ruleproof_app LOGIN PASSWORD :'app_pw';
-CREATE ROLE ruleproof_ro  LOGIN PASSWORD :'ro_pw';
-GRANT CONNECT ON DATABASE ruleproof TO ruleproof_app, ruleproof_ro;
+  -v app_pw="$SIGMA_REPAIR_APP_PASSWORD" -v ro_pw="$SIGMA_REPAIR_RO_PASSWORD" <<'SQL'
+CREATE ROLE sigma_repair_app LOGIN PASSWORD :'app_pw';
+CREATE ROLE sigma_repair_ro  LOGIN PASSWORD :'ro_pw';
+GRANT CONNECT ON DATABASE sigma_repair TO sigma_repair_app, sigma_repair_ro;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE, CREATE ON SCHEMA public TO ruleproof_app;
-GRANT USAGE ON SCHEMA public TO ruleproof_ro;
-ALTER DEFAULT PRIVILEGES FOR ROLE ruleproof_app IN SCHEMA public
-  GRANT SELECT ON TABLES TO ruleproof_ro;
-ALTER ROLE ruleproof_ro SET default_transaction_read_only = on;
+GRANT USAGE, CREATE ON SCHEMA public TO sigma_repair_app;
+GRANT USAGE ON SCHEMA public TO sigma_repair_ro;
+ALTER DEFAULT PRIVILEGES FOR ROLE sigma_repair_app IN SCHEMA public
+  GRANT SELECT ON TABLES TO sigma_repair_ro;
+ALTER ROLE sigma_repair_ro SET default_transaction_read_only = on;
 SQL

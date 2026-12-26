@@ -42,7 +42,9 @@ class Resolution:
 
 @lru_cache(maxsize=1)
 def _table() -> dict[str, dict[str, object]]:
-    text = (resources.files("ruleproof.sigma") / "windows_logsources.yml").read_text("utf-8")
+    text = (resources.files("sigma_repair_agent.sigma") / "windows_logsources.yml").read_text(
+        "utf-8"
+    )
     loaded = yaml.safe_load(text)
     assert isinstance(loaded, dict)
     return loaded

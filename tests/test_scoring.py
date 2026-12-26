@@ -10,7 +10,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from ruleproof.scoring import ItemOutcome, Rate, RoundOutcome, Scorecard, score
+from sigma_repair_agent.scoring import ItemOutcome, Rate, RoundOutcome, Scorecard, score
 
 
 def scored(outcomes: Sequence[ItemOutcome]) -> Scorecard:

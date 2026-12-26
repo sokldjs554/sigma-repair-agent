@@ -14,9 +14,9 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-from ruleproof.data.manifest import sha256_of
-from ruleproof.logs.events import NORMALIZER_VERSION
-from ruleproof.logs.readers import ReadReport, detect_format, read_log
+from sigma_repair_agent.data.manifest import sha256_of
+from sigma_repair_agent.logs.events import NORMALIZER_VERSION
+from sigma_repair_agent.logs.readers import ReadReport, detect_format, read_log
 
 SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

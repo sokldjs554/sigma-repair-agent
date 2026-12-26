@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from ruleproof.logs.events import UnreadableEvent, normalize
-from ruleproof.logs.readers import ReadReport, UnsupportedLogFormat, read_log
-from ruleproof.logs.store import build_store, open_readonly, read_meta
+from sigma_repair_agent.logs.events import UnreadableEvent, normalize
+from sigma_repair_agent.logs.readers import ReadReport, UnsupportedLogFormat, read_log
+from sigma_repair_agent.logs.store import build_store, open_readonly, read_meta
 from tests.logs_helper import event_xml, make_store, process
 
 

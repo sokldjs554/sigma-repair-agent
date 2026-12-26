@@ -21,8 +21,8 @@ from sigma.processing.transformations import FieldMappingTransformation
 from sigma.rule import SigmaDetection, SigmaDetectionItem, SigmaRule
 from sigma.types import SigmaFieldReference
 
-from ruleproof.logs.store import open_readonly, read_meta
-from ruleproof.sigma.logsource import Scope, resolve
+from sigma_repair_agent.logs.store import open_readonly, read_meta
+from sigma_repair_agent.sigma.logsource import Scope, resolve
 
 ENGINE_VERSION = "1"
 ROW_ID = "_rp_id"
@@ -160,12 +160,12 @@ def _convert(rule_yaml: str, scope: Scope) -> _Plan:
     if scope.field_mapping:
         items.append(
             ProcessingItem(
-                identifier="ruleproof_field_mapping",
+                identifier="sigma_repair_agent_field_mapping",
                 transformation=FieldMappingTransformation(dict(scope.field_mapping)),
             )
         )
     backend = sqliteBackend(
-        processing_pipeline=ProcessingPipeline(name="ruleproof", items=items),
+        processing_pipeline=ProcessingPipeline(name="sigma-repair-agent", items=items),
         collate_nocase=True,
         prefilter_bounds=False,
         fulltext_field=FULLTEXT,

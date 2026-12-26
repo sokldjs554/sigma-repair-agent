@@ -6,8 +6,8 @@
 
 from collections import Counter
 
-from ruleproof.evalset.model import Evalset
-from ruleproof.variants.mutations import KINDS, RELOCATE_POOL, RENAME_POOL
+from sigma_repair_agent.evalset.model import Evalset
+from sigma_repair_agent.variants.mutations import KINDS, RELOCATE_POOL, RENAME_POOL
 
 _POOLS = {"rename": RENAME_POOL, "relocate": RELOCATE_POOL}
 

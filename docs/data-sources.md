@@ -2,7 +2,7 @@
 
 평가에 쓸 자료가 실제로 받아지는지, 쓸 만한 규모인지, 기존 룰을 돌리면 어떤 숫자가 나오는지를 개발 전에 확인한 기록이다. 모든 측정은 2026-12-25에 했다.
 
-자료는 저장소에 넣지 않는다. 주소, 고정된 버전, sha256은 [`data/sources.yml`](../data/sources.yml)에 있고, `python -m ruleproof.data.fetch <이름>`으로 받는다.
+자료는 저장소에 넣지 않는다. 주소, 고정된 버전, sha256은 [`data/sources.yml`](../data/sources.yml)에 있고, `python -m sigma_repair_agent.data.fetch <이름>`으로 받는다.
 
 ## 자료 목록
 

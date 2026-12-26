@@ -20,8 +20,8 @@ from pathlib import Path
 
 import yaml
 
-from ruleproof.logs.store import build_store
-from ruleproof.sigma.runner import ENGINE_VERSION, RunResult, Status, run_rule
+from sigma_repair_agent.logs.store import build_store
+from sigma_repair_agent.sigma.runner import ENGINE_VERSION, RunResult, Status, run_rule
 
 RULE_DIRS = ("rules/windows", "rules-emerging-threats", "rules-threat-hunting")
 RECORD_ID = re.compile(r"EventRecordID: (\d+)")

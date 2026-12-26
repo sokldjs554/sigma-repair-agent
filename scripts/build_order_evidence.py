@@ -18,10 +18,10 @@ from pathlib import Path
 
 import yaml
 
-from ruleproof.data.manifest import GitSource, load_manifest
-from ruleproof.variants.catalog import Catalog
-from ruleproof.variants.cmdline import split_commands, tokenize
-from ruleproof.variants.mutations import ORDER_EVIDENCE_FILE, order_units
+from sigma_repair_agent.data.manifest import GitSource, load_manifest
+from sigma_repair_agent.variants.catalog import Catalog
+from sigma_repair_agent.variants.cmdline import split_commands, tokenize
+from sigma_repair_agent.variants.mutations import ORDER_EVIDENCE_FILE, order_units
 
 ROOT = Path(__file__).resolve().parents[1]
 SEGMENT = re.compile(r"&&|\|\||[&|;]")

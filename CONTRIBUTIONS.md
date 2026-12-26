@@ -20,12 +20,13 @@
 | 2026-12-25 | 공격을 실행하지 않고 공개된 녹화 로그만 사용. 직접 수집은 격리 환경에서 선택 사항 | 함께 | 사용자의 범위 제한에 따라 Claude가 구성 |
 | 2026-12-25 | 실행 엔진: pySigma로 변환해 SQLite에서 실행, 공식 도구는 대조용 | 함께 | Claude가 기본값으로 제안, 사용자가 그대로 진행 승인 |
 | 2026-12-25 | GUID 표기가 공식 도구와 다른 두 룰은 룰에 적힌 표기를 따름 | Claude | Windows가 직접 쓴 로그의 표기와 같음을 확인(`docs/runner.md`) |
-| 2026-12-26 | 정상 로그는 묶음마다 보고, 새로 늘어난 건수가 0일 때만 채택. 늘어난 건수가 10건을 넘으면 기각, 그 이하면 보류 | 사용자 | `src/ruleproof/verdict.py`의 주석. 상한 10건은 잠정값 |
+| 2026-12-26 | 정상 로그는 묶음마다 보고, 새로 늘어난 건수가 0일 때만 채택. 늘어난 건수가 10건을 넘으면 기각, 그 이하면 보류 | 사용자 | `src/sigma_repair_agent/verdict.py`의 주석. 상한 10건은 잠정값 |
 | 2026-12-26 | 정상 로그를 일부 묶음에서만 쟀으면 판정은 그대로 두고 측정 범위를 사유 맨 앞에 표시 | 함께 | Claude가 선택지 제시, 사용자가 결정 |
 | 2026-12-26 | 2단계는 프로세스 생성 로그만 먼저 다루고, 변형은 파일 이름·경로·옵션 표기·옵션 순서로 하며 대소문자 변형은 점수에서 뺌. 연습용과 시험용은 공격 기법과 변형 종류를 둘 다 나눔 | 함께 | Claude가 선택지와 의견 제시, 사용자가 승인 |
 | 2026-12-26 | 근거가 있는 변형만 만들고, 확신할 수 없는 곳(다른 프로그램의 명령줄, 스크립트 본문)은 건드리지 않음 | Claude | 합의한 기본값을 구현하며 정함. `docs/variants.md` |
 | 2026-12-26 | 기법·샘플·명령을 하나라도 공유하는 문항은 같은 쪽에 두고, 가장 큰 묶음을 시험용으로 함. 파일 이름과 옵션 표기는 연습용에도, 위치·경로 표기·옵션 순서는 시험용에만 | Claude | 사람이 쓴 룰의 결과를 보기 전에 정함. 연습용이 작아지는 문제는 검토에서 다시 본다 |
 | 2026-12-26 | 보고서에 변형된 명령줄을 싣지 않음 | Claude | 어느 룰이 어떤 표기에 뚫리는지의 목록을 공개 저장소에 쌓지 않기 위해 |
+| 2026-12-26 | 이름을 `ruleproof`에서 "탐지룰 자동 개선 에이전트"(`sigma-repair-agent`)로 바꿈 | 함께 | 같은 분야에 같은 이름의 공개 프로젝트가 있음을 Claude가 확인. 비유를 쓴 이름은 사용자가 물리고, 하는 일이 드러나는 이름으로 결정 |
 | 2026-12-25 | 수정 전 점수를 먼저 재고, 다음 회차의 공격은 수정 과정에 보이지 않게 함 | Claude | 고친 뒤에 채점하면 항상 좋아 보이기 때문 |
 
 ## 구현
@@ -33,23 +34,23 @@
 | 단계 | 항목 | 누가 | 비고 |
 |---|---|---|---|
 | 0 | 자료 사전 측정 (공격 샘플 474개, 정상 로그 7종, 공격 녹화 로그) | Claude | 결과는 `docs/data-sources.md` |
-| 0 | 자료 목록과 해시 검증 (`data/sources.yml`, `ruleproof.data`) | Claude | |
+| 0 | 자료 목록과 해시 검증 (`data/sources.yml`, `sigma_repair_agent.data`) | Claude | |
 | 0 | 컨테이너 구성, 조회 전용 DB 역할, 마이그레이션 | Claude | |
 | 0 | 상태 확인 API, 테스트 17개, CI 설정 | Claude | |
 | 0 | 로드맵, 자료 출처 문서 | Claude | |
-| 1 | 로그 읽기와 이벤트 저장소 (`ruleproof.logs`) | Claude | EVTX, Windows 이벤트 XML |
-| 1 | 로그 소스 해석과 룰 실행기 (`ruleproof.sigma`) | Claude | 변환은 pySigma, 실행은 SQLite |
+| 1 | 로그 읽기와 이벤트 저장소 (`sigma_repair_agent.logs`) | Claude | EVTX, Windows 이벤트 XML |
+| 1 | 로그 소스 해석과 룰 실행기 (`sigma_repair_agent.sigma`) | Claude | 변환은 pySigma, 실행은 SQLite |
 | 1 | 공식 검사 도구와의 대조 (`scripts/crosscheck.py`, `reports/crosscheck.json`) | Claude | CI에서 반복 |
-| 1 | 실행 결과 기록 (`ruleproof.db.ledger`) | Claude | |
-| 1 | U1의 인터페이스와 성질 테스트 (`ruleproof.verdict`의 자료형, `tests/test_verdict.py`) | Claude | |
+| 1 | 실행 결과 기록 (`sigma_repair_agent.db.ledger`) | Claude | |
+| 1 | U1의 인터페이스와 성질 테스트 (`sigma_repair_agent.verdict`의 자료형, `tests/test_verdict.py`) | Claude | |
 | 1 | U1 판정 함수 `decide`와 기준, 그 근거 | 사용자 | 커밋 `1d53833` |
 | 1 | `decide`의 측정 범위 표시(사유 맨 앞 한 줄)와 그 테스트 | Claude | 리뷰에서 제안, 사용자가 결정 |
-| 2 | 명령줄 분해와 변형 규칙 여섯 가지 (`ruleproof.variants`) | Claude | 근거는 `docs/variants.md` |
+| 2 | 명령줄 분해와 변형 규칙 여섯 가지 (`sigma_repair_agent.variants`) | Claude | 근거는 `docs/variants.md` |
 | 2 | 옵션 순서의 근거 수집 (`scripts/build_order_evidence.py`) | Claude | 공개 시험 명령 관측, PowerShell 실행 확인 |
-| 2 | 평가셋 생성, 연습용·시험용 분리, 해시 고정 (`ruleproof.evalset`, `data/evalset/`) | Claude | |
-| 2 | 누수 검사 (`ruleproof.evalset.leakcheck`) | Claude | 만드는 도중 실제 누수 5건을 잡아 고침 |
+| 2 | 평가셋 생성, 연습용·시험용 분리, 해시 고정 (`sigma_repair_agent.evalset`, `data/evalset/`) | Claude | |
+| 2 | 누수 검사 (`sigma_repair_agent.evalset.leakcheck`) | Claude | 만드는 도중 실제 누수 5건을 잡아 고침 |
 | 2 | 사람이 쓴 룰의 기준 결과 (`scripts/baseline.py`, `reports/baseline-*.json`) | Claude | CI에서 반복 |
-| 2 | U2의 인터페이스와 성질 테스트 (`ruleproof.scoring`의 자료형, `tests/test_scoring.py`) | Claude | |
+| 2 | U2의 인터페이스와 성질 테스트 (`sigma_repair_agent.scoring`의 자료형, `tests/test_scoring.py`) | Claude | |
 
 ## 사용자 과제
 

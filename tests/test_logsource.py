@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from ruleproof.data.manifest import GitSource, load_manifest
-from ruleproof.sigma.logsource import resolve, source_commit
+from sigma_repair_agent.data.manifest import GitSource, load_manifest
+from sigma_repair_agent.sigma.logsource import resolve, source_commit
 
 REPO = Path(__file__).resolve().parents[1]
 

@@ -1,7 +1,7 @@
 """명령줄 도구.
 
-python -m ruleproof.cli ingest --name t1003 --out t1003.sqlite 로그파일...
-python -m ruleproof.cli run 룰.yml t1003.sqlite [--record attack]
+python -m sigma_repair_agent.cli ingest --name t1003 --out t1003.sqlite 로그파일...
+python -m sigma_repair_agent.cli run 룰.yml t1003.sqlite [--record attack]
 """
 
 import argparse
@@ -10,10 +10,10 @@ import json
 import sys
 from pathlib import Path
 
-from ruleproof.config import get_settings
-from ruleproof.logs.readers import UnsupportedLogFormat
-from ruleproof.logs.store import build_store, open_readonly, read_meta
-from ruleproof.sigma.runner import Status, run_rule
+from sigma_repair_agent.config import get_settings
+from sigma_repair_agent.logs.readers import UnsupportedLogFormat
+from sigma_repair_agent.logs.store import build_store, open_readonly, read_meta
+from sigma_repair_agent.sigma.runner import Status, run_rule
 
 
 def _ingest(args: argparse.Namespace) -> int:
@@ -39,9 +39,9 @@ def _run(args: argparse.Namespace) -> int:
     if not args.matches:
         out.pop("matches")
     if args.record:
-        from ruleproof.db.connection import connect
-        from ruleproof.db.ledger import record_logset, record_rule_version, record_run
-        from ruleproof.db.migrate import migrate
+        from sigma_repair_agent.db.connection import connect
+        from sigma_repair_agent.db.ledger import record_logset, record_rule_version, record_run
+        from sigma_repair_agent.db.migrate import migrate
 
         with open_readonly(args.store) as db:
             meta = read_meta(db)
@@ -61,7 +61,7 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ruleproof")
+    parser = argparse.ArgumentParser(prog="sigma-repair-agent")
     commands = parser.add_subparsers(dest="command", required=True)
 
     ingest = commands.add_parser("ingest", help="로그 파일을 읽어 이벤트 저장소를 만든다")

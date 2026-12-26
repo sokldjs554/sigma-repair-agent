@@ -42,8 +42,8 @@ jobs:
 
       - name: Tests with the database
         env:
-          RULEPROOF_DATABASE_URL: postgresql://ruleproof_app:dev-app@127.0.0.1:5432/ruleproof
-          RULEPROOF_READONLY_DATABASE_URL: postgresql://ruleproof_ro:dev-readonly@127.0.0.1:5432/ruleproof
+          SIGMA_REPAIR_DATABASE_URL: postgresql://sigma_repair_app:dev-app@127.0.0.1:5432/sigma_repair
+          SIGMA_REPAIR_READONLY_DATABASE_URL: postgresql://sigma_repair_ro:dev-readonly@127.0.0.1:5432/sigma_repair
         run: uv run pytest
 
       - name: Health endpoint answers from the container
@@ -72,7 +72,7 @@ jobs:
 
       - name: Fetch pinned rules, checker and one benign log set
         run: |
-          uv run python -m ruleproof.data.fetch sigma evtx-sigma-checker baseline-win7-x86
+          uv run python -m sigma_repair_agent.data.fetch sigma evtx-sigma-checker baseline-win7-x86
           mkdir -p data/cache/extracted
           tar -xzf data/cache/baseline-win7-x86/win7-x86.tgz -C data/cache/extracted
 
@@ -107,7 +107,7 @@ jobs:
           uv sync --locked
 
       - name: Fetch pinned rules and the variation catalogue
-        run: uv run python -m ruleproof.data.fetch sigma argfuscator
+        run: uv run python -m sigma_repair_agent.data.fetch sigma argfuscator
 
       - name: Rebuild the evaluation set and compare
         run: uv run python scripts/build_evalset.py

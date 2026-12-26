@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ruleproof.cli import main
+from sigma_repair_agent.cli import main
 from tests.logs_helper import process, rule
 
 

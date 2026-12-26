@@ -2,9 +2,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """환경 변수 `RULEPROOF_*`에서 읽는 설정."""
+    """환경 변수 `SIGMA_REPAIR_*`에서 읽는 설정."""
 
-    model_config = SettingsConfigDict(env_prefix="RULEPROOF_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="SIGMA_REPAIR_", env_file=".env", extra="ignore")
 
     # 앱이 쓰는 연결(읽기·쓰기)
     database_url: str | None = None

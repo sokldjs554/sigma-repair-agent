@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from ruleproof.data.fetch import fetch_file
-from ruleproof.data.manifest import (
+from sigma_repair_agent.data.fetch import fetch_file
+from sigma_repair_agent.data.manifest import (
     ChecksumMismatch,
     FileSource,
     Manifest,

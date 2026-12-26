@@ -16,8 +16,8 @@ test:
 
 # DB가 떠 있어야 하는 테스트까지 (make up 이후)
 test-all:
-	RULEPROOF_DATABASE_URL=postgresql://ruleproof_app:dev-app@127.0.0.1:5432/ruleproof \
-	RULEPROOF_READONLY_DATABASE_URL=postgresql://ruleproof_ro:dev-readonly@127.0.0.1:5432/ruleproof \
+	SIGMA_REPAIR_DATABASE_URL=postgresql://sigma_repair_app:dev-app@127.0.0.1:5432/sigma_repair \
+	SIGMA_REPAIR_READONLY_DATABASE_URL=postgresql://sigma_repair_ro:dev-readonly@127.0.0.1:5432/sigma_repair \
 	uv run pytest
 
 up:
@@ -28,7 +28,7 @@ down:
 
 # 공식 검사 도구와의 대조를 다시 돌려 커밋된 보고서와 비교한다
 crosscheck:
-	uv run python -m ruleproof.data.fetch sigma evtx-sigma-checker baseline-win7-x86
+	uv run python -m sigma_repair_agent.data.fetch sigma evtx-sigma-checker baseline-win7-x86
 	mkdir -p data/cache/extracted
 	tar -xzf data/cache/baseline-win7-x86/win7-x86.tgz -C data/cache/extracted
 	uv run python scripts/crosscheck.py --sigma data/cache/sigma \
@@ -38,7 +38,7 @@ crosscheck:
 
 # 평가셋을 다시 만들어 커밋된 목록, 누수 검사, 기준 결과, 문서의 표와 비교한다
 evalset:
-	uv run python -m ruleproof.data.fetch sigma argfuscator
+	uv run python -m sigma_repair_agent.data.fetch sigma argfuscator
 	uv run python scripts/build_evalset.py
 	uv run python scripts/check_evalset.py --files
 	uv run python scripts/baseline.py --check

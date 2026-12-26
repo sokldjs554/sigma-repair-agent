@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ruleproof.sigma.runner import Status, _authorizer, run_rule
+from sigma_repair_agent.sigma.runner import Status, _authorizer, run_rule
 from tests.logs_helper import event_xml, make_store, process, rule
 
 WHOAMI = rule("  sel:\n    Image|endswith: '\\whoami.exe'\n  condition: sel")

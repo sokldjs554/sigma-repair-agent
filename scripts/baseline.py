@@ -22,9 +22,9 @@ from pathlib import Path
 
 import yaml
 
-from ruleproof.evalset.build import RULE_DIRS
-from ruleproof.evalset.leakcheck import check
-from ruleproof.evalset.model import (
+from sigma_repair_agent.evalset.build import RULE_DIRS
+from sigma_repair_agent.evalset.leakcheck import check
+from sigma_repair_agent.evalset.model import (
     DEFAULT_FILES,
     DEFAULT_LOCK,
     ROOT,
@@ -32,8 +32,8 @@ from ruleproof.evalset.model import (
     load,
     verify_files,
 )
-from ruleproof.logs.store import build_store, read_meta
-from ruleproof.sigma.runner import ENGINE_VERSION, Status, run_rule
+from sigma_repair_agent.logs.store import build_store, read_meta
+from sigma_repair_agent.sigma.runner import ENGINE_VERSION, Status, run_rule
 
 VARIANTS_REPORT = ROOT / "reports" / "baseline-variants.json"
 BENIGN_REPORT = ROOT / "reports" / "baseline-benign.json"

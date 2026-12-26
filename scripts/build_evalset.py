@@ -1,6 +1,6 @@
 """평가셋을 만들어 목록과 해시를 쓴다.
 
-    uv run python -m ruleproof.data.fetch sigma argfuscator
+    uv run python -m sigma_repair_agent.data.fetch sigma argfuscator
     uv run python scripts/build_evalset.py            # 변형 로그를 만들고 커밋된 목록과 비교
     uv run python scripts/build_evalset.py --write    # 목록과 해시를 새로 쓴다
 
@@ -13,9 +13,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from ruleproof.data.manifest import GitSource, load_manifest, sha256_of
-from ruleproof.evalset.build import build
-from ruleproof.evalset.model import (
+from sigma_repair_agent.data.manifest import GitSource, load_manifest, sha256_of
+from sigma_repair_agent.evalset.build import build
+from sigma_repair_agent.evalset.model import (
     DEFAULT_FILES,
     DEFAULT_LOCK,
     DEFAULT_MANIFEST,
@@ -23,8 +23,8 @@ from ruleproof.evalset.model import (
     digest,
     dumps,
 )
-from ruleproof.variants.catalog import Catalog
-from ruleproof.variants.mutations import (
+from sigma_repair_agent.variants.catalog import Catalog
+from sigma_repair_agent.variants.mutations import (
     ORDER_EVIDENCE_FILE,
     Context,
     load_order_evidence,

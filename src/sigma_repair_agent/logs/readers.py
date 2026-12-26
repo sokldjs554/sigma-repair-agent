@@ -9,7 +9,7 @@ from typing import Any
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
-from ruleproof.logs.events import Event, UnreadableEvent, normalize
+from sigma_repair_agent.logs.events import Event, UnreadableEvent, normalize
 
 EVENT_NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 

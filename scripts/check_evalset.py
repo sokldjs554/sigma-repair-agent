@@ -7,8 +7,8 @@ uv run python scripts/check_evalset.py --files  # 만들어 둔 변형 로그까
 import argparse
 import sys
 
-from ruleproof.evalset.leakcheck import check
-from ruleproof.evalset.model import EvalsetMismatch, load, verify_files
+from sigma_repair_agent.evalset.leakcheck import check
+from sigma_repair_agent.evalset.model import EvalsetMismatch, load, verify_files
 
 
 def main() -> int:

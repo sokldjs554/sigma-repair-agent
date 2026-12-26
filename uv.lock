@@ -1314,7 +1314,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ruleproof"
+name = "sigma-repair-agent"
 version = "0.0.1"
 source = { editable = "." }
 dependencies = [

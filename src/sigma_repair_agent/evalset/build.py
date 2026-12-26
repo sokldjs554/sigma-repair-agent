@@ -14,15 +14,16 @@ from typing import Any
 
 import yaml
 
-from ruleproof.data.manifest import sha256_of
-from ruleproof.evalset.model import Evalset, Instance, Item, Round, instance_file
-from ruleproof.logs.events import normalize
-from ruleproof.logs.store import build_store
-from ruleproof.sigma.runner import Status, run_rule
-from ruleproof.variants.mutations import KINDS, Candidate, Context, candidates
-from ruleproof.variants.xmllog import NotRepresentable, read_raw_records, write_checked
+from sigma_repair_agent.data.manifest import sha256_of
+from sigma_repair_agent.evalset.model import Evalset, Instance, Item, Round, instance_file
+from sigma_repair_agent.logs.events import normalize
+from sigma_repair_agent.logs.store import build_store
+from sigma_repair_agent.sigma.runner import Status, run_rule
+from sigma_repair_agent.variants.mutations import KINDS, Candidate, Context, candidates
+from sigma_repair_agent.variants.xmllog import NotRepresentable, read_raw_records, write_checked
 
 VERSION = "1"
+# 예전 프로젝트 이름이 들어 있다. 바꾸면 고른 변형이 달라지므로 그대로 둔다.
 SEED = "ruleproof-evalset-1"
 RULE_DIRS = ("rules/windows", "rules-emerging-threats", "rules-threat-hunting")
 # 연습용 문항에는 앞의 종류만 나온다. 뒤의 종류는 시험용 문항에서 처음 나온다.

@@ -1,4 +1,4 @@
-from ruleproof.variants.cmdline import parse_option, splice, split_commands, stem, tokenize
+from sigma_repair_agent.variants.cmdline import parse_option, splice, split_commands, stem, tokenize
 
 CMD = r"C:\Windows\System32\cmd.exe"
 

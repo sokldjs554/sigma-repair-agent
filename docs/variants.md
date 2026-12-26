@@ -27,7 +27,7 @@
 
 ### 옵션 순서의 근거
 
-옵션 순서는 위 자료에 Windows 실행 파일의 근거가 없어서 따로 모았다. 결과는 [`src/ruleproof/variants/option_order.yml`](../src/ruleproof/variants/option_order.yml)이고 `scripts/build_order_evidence.py`가 만든다.
+옵션 순서는 위 자료에 Windows 실행 파일의 근거가 없어서 따로 모았다. 결과는 [`src/sigma_repair_agent/variants/option_order.yml`](../src/sigma_repair_agent/variants/option_order.yml)이고 `scripts/build_order_evidence.py`가 만든다.
 
 - **관측.** Atomic Red Team의 공개 시험 명령에서, 같은 실행 파일과 같은 동사(`reg add`, `schtasks /create`) 아래 두 옵션이 두 순서로 모두 쓰인 경우만 "바꿔도 된다"고 본다. 명령은 실행하지 않고 글자만 읽는다.
 - **실행.** PowerShell의 시작 옵션은 두 순서로 직접 실행해 같은 결과가 나오는지 확인했다. 실행한 명령은 `Write-Output ok` 하나다. 확인한 것은 Linux의 PowerShell 7.4.6이고, Windows PowerShell 5.1에서는 실행해 보지 못했다.

@@ -3,8 +3,8 @@
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from ruleproof.evalset.model import Evalset, Item, Round
-from ruleproof.scoring import ItemOutcome, RoundOutcome
+from sigma_repair_agent.evalset.model import Evalset, Item, Round
+from sigma_repair_agent.scoring import ItemOutcome, RoundOutcome
 
 
 def human_rule_outcomes(

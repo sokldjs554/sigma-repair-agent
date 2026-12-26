@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import quoteattr
 
-from ruleproof.logs.events import Event, normalize
-from ruleproof.logs.readers import ReadReport, read_xml
+from sigma_repair_agent.logs.events import Event, normalize
+from sigma_repair_agent.logs.readers import ReadReport, read_xml
 
 EVENT_NAMESPACE = "http://schemas.microsoft.com/win/2004/08/events/event"
 # 합성 자료임을 이벤트 안에 남기는 필드. 룰이 볼 일이 없는 이름과 값이다.
+# 예전 프로젝트 이름이 들어 있다. 바꾸면 고정한 변형 로그의 해시가 전부 달라지므로 그대로 둔다.
 SYNTHETIC_FIELD = "RuleproofSynthetic"
 
 

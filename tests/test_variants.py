@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from ruleproof.logs.events import normalize
-from ruleproof.logs.readers import ReadReport, read_xml
-from ruleproof.variants.mutations import KINDS, RELOCATE_POOL, RENAME_POOL, candidates
-from ruleproof.variants.xmllog import SYNTHETIC_FIELD, NotRepresentable, write_checked
+from sigma_repair_agent.logs.events import normalize
+from sigma_repair_agent.logs.readers import ReadReport, read_xml
+from sigma_repair_agent.variants.mutations import KINDS, RELOCATE_POOL, RENAME_POOL, candidates
+from sigma_repair_agent.variants.xmllog import SYNTHETIC_FIELD, NotRepresentable, write_checked
 from tests.variants_helper import context, raw_record
 
 REG = r"C:\Windows\System32\reg.exe"

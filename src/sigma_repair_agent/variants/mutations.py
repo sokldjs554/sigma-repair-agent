@@ -14,8 +14,8 @@ from typing import Any
 
 import yaml
 
-from ruleproof.variants.catalog import Catalog, Model
-from ruleproof.variants.cmdline import (
+from sigma_repair_agent.variants.catalog import Catalog, Model
+from sigma_repair_agent.variants.cmdline import (
     Command,
     Token,
     parse_option,

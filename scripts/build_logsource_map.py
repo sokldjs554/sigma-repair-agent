@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-OUT = Path("src/ruleproof/sigma/windows_logsources.yml")
+OUT = Path("src/sigma_repair_agent/sigma/windows_logsources.yml")
 
 
 def as_list(value: object) -> list[object]:

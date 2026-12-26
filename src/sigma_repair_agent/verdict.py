@@ -8,7 +8,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from ruleproof.sigma.runner import Status
+from sigma_repair_agent.sigma.runner import Status
 
 
 class Verdict(StrEnum):
