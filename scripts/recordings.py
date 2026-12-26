@@ -6,7 +6,8 @@
     uv run python scripts/recordings.py            # 받고, 돌리고, 보고서를 쓴다
     uv run python scripts/recordings.py --check    # 커밋된 보고서와 같은지
 
-녹화 본문은 모두 3.4GB다. CI에서는 돌리지 않는다.
+녹화 본문은 모두 3.4GB다. CI에서는 돌리지 않는다. 프로세스 생성 이벤트만 담은 저장소
+(`data/cache/recordings/process.sqlite`)는 남겨 둔다. 고친 룰의 회귀 확인이 같은 저장소를 쓴다.
 """
 
 import argparse
@@ -96,7 +97,6 @@ def measure(
             for sha, n in kept[item.id].items()
         ]
         items[item.id] = sorted(rows, key=lambda row: str(row["recording"]))
-    store.unlink()
     return {
         "evalset_sha256": DEFAULT_LOCK.read_text(encoding="utf-8").split()[0],
         "sigma_commit": evalset.sources["sigma"],
@@ -107,6 +107,7 @@ def measure(
             "unreadable": unreadable,
             "without_process_events": sum(1 for r in recordings if extracted[r.sha256] == 0),
             "process_events": summary.events,
+            "process_logset_sha256": summary.logset_sha256,
             "process_events_unreadable": summary.unreadable,
         },
         "rule_statuses": dict(sorted(statuses.items())),

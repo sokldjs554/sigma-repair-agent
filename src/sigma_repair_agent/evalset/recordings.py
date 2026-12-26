@@ -11,14 +11,17 @@ import hashlib
 import re
 import urllib.parse
 import urllib.request
-from collections.abc import Iterable, Iterator
+from collections import defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 from sigma_repair_agent.data.manifest import ChecksumMismatch, sha256_of
+from sigma_repair_agent.sigma.runner import RunResult, Status
 
 DATASETS = "datasets/attack_techniques"
 LFS_HEAD = "version https://git-lfs.github.com/spec/v1"
@@ -176,3 +179,56 @@ def withhold_from_dev(
             kept[item] = {sha: n for sha, n in found.items() if sha not in reserved}
             withheld += len(found) - len(kept[item])
     return kept, withheld
+
+
+class RecordingsMismatch(RuntimeError):
+    """녹화 저장소가 보고서를 만들 때의 것과 다르다."""
+
+
+@dataclass(frozen=True)
+class Kept:
+    """문항 하나와 녹화 하나. 원래 룰이 잡던 이벤트를 고친 룰도 잡는가."""
+
+    sha256: str
+    closeness: str
+    events: int  # 원래 룰이 이 녹화에서 잡던 이벤트 수
+    lost: int  # 그중 고친 룰이 못 잡는 수
+
+    @property
+    def kept(self) -> bool:
+        return self.lost == 0
+
+
+def _rows_by_recording(result: RunResult) -> dict[str, set[int]]:
+    rows: dict[str, set[int]] = defaultdict(set)
+    for match in result.matches:
+        rows[Path(match.file_name).stem].add(match.event_row)
+    return rows
+
+
+def check_regression(
+    expected: Sequence[Mapping[str, Any]], original: RunResult, repaired: RunResult
+) -> list[Kept]:
+    """고친 룰이 녹화에서 원래 잡던 이벤트를 여전히 잡는지 쌍마다 본다.
+
+    `expected`는 보고서에 적힌 그 문항의 줄들이고, 두 실행 결과는 같은 녹화 저장소에 원래
+    룰과 고친 룰을 돌린 것이다. 세는 단위는 이벤트가 아니라 (문항, 녹화) 쌍이다. 넓은 룰
+    몇 개가 이벤트 수를 독차지하기 때문이다. 원래 잡던 이벤트를 하나라도 놓치면 그 쌍은
+    잃은 것으로 친다. 고친 룰을 돌리지 못했으면 전부 잃은 것으로 친다.
+    """
+    if original.status is not Status.OK:
+        raise RecordingsMismatch(f"the original rule did not run: {original.status.value}")
+    before = _rows_by_recording(original)
+    after = _rows_by_recording(repaired) if repaired.status is Status.OK else {}
+    out = []
+    for row in expected:
+        sha256 = str(row["sha256"])
+        rows = before.get(sha256, set())
+        if len(rows) != row["events"]:
+            raise RecordingsMismatch(
+                f"{row['recording']}: original rule matched {len(rows)} events,"
+                f" the report says {row['events']}"
+            )
+        lost = len(rows - after.get(sha256, set()))
+        out.append(Kept(sha256, str(row["closeness"]), len(rows), lost))
+    return out

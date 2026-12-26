@@ -8,7 +8,9 @@ import pytest
 from sigma_repair_agent.data.manifest import ChecksumMismatch
 from sigma_repair_agent.evalset.recordings import (
     Recording,
+    RecordingsMismatch,
     cached,
+    check_regression,
     closeness,
     extract_process_events,
     fetch,
@@ -16,6 +18,9 @@ from sigma_repair_agent.evalset.recordings import (
     withhold_from_dev,
 )
 from sigma_repair_agent.logs.readers import ReadReport, read_log
+from sigma_repair_agent.logs.store import build_store
+from sigma_repair_agent.sigma.runner import run_rule
+from tests.logs_helper import process, rule
 
 SYSMON = "XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
 A, B = "a" * 64, "b" * 64
@@ -143,3 +148,43 @@ def test_a_download_that_differs_from_the_index_is_rejected(
     with pytest.raises(ChecksumMismatch):
         fetch([bad], "https://github.com/splunk/attack_data", "c" * 40, tmp_path)
     assert not cached(bad, tmp_path).exists() and not list(tmp_path.glob("*.part"))
+
+
+def test_a_pair_is_kept_only_if_every_earlier_event_is_still_caught(tmp_path: Path) -> None:
+    logs = {
+        A: [process("C:\\x\\net.exe", "net user", 1), process("C:\\x\\net.exe", "net view", 2)],
+        B: [process("C:\\x\\net.exe", "net user /add", 1), process("C:\\x\\cmd.exe", "cmd", 2)],
+    }
+    for name, events in logs.items():
+        (tmp_path / f"{name}.xml").write_text("\n".join(events) + "\n", encoding="utf-8")
+    store = tmp_path / "process.sqlite"
+    build_store([tmp_path / f"{A}.xml", tmp_path / f"{B}.xml"], store, name="recordings")
+    expected = [
+        {"recording": "a.log", "sha256": A, "closeness": "same", "events": 2},
+        {"recording": "b.log", "sha256": B, "closeness": "other", "events": 1},
+    ]
+    original = run_rule(rule("  sel:\n    Image|endswith: '\\net.exe'\n  condition: sel"), store)
+
+    def after(detection: str) -> list[tuple[str, int, int, bool]]:
+        kept = check_regression(expected, original, run_rule(rule(detection), store))
+        return [(k.closeness, k.events, k.lost, k.kept) for k in kept]
+
+    # 더 넓힌 룰은 전부 그대로 잡는다.
+    assert after("  sel:\n    Image|endswith: '.exe'\n  condition: sel") == [
+        ("same", 2, 0, True),
+        ("other", 1, 0, True),
+    ]
+    # 좁힌 룰은 첫 녹화의 이벤트 하나를 놓친다. 하나만 놓쳐도 그 쌍은 잃은 것이다.
+    assert after("  sel:\n    CommandLine|contains: 'user'\n  condition: sel") == [
+        ("same", 2, 1, False),
+        ("other", 1, 0, True),
+    ]
+    # 돌릴 수 없는 룰은 통과가 아니다.
+    assert after("  sel:\n    Image|re: '('\n  condition: sel") == [
+        ("same", 2, 2, False),
+        ("other", 1, 1, False),
+    ]
+    # 저장소가 보고서와 다르면 재지 않는다.
+    wrong = [{**expected[0], "events": 3}]
+    with pytest.raises(RecordingsMismatch):
+        check_regression(wrong, original, original)
