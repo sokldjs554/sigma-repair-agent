@@ -100,3 +100,12 @@ sources:
     size: 14235927
     license: Apache-2.0
     role: 공격 녹화 로그 (T1003.001 자격 증명 탈취, Sysmon 7,960건). 0단계 확인에 쓴 표본
+
+  - kind: file
+    name: attack-t1562.002-auditpol
+    url: https://media.githubusercontent.com/media/splunk/attack_data/5950536c6392deaf5332da997ce41c48f4ac4e05/datasets/attack_techniques/T1562.002/auditpol_tampering/auditpol_tampering_security.log
+    version: 5950536c6392deaf5332da997ce41c48f4ac4e05
+    sha256: 72676e3ca8de940f4eb181c3642c4f3ce3df5fea2e5a4da29d346ea562ab4045
+    size: 6192
+    license: Apache-2.0
+    role: 감사 정책 변경 로그 (이벤트 4719). Windows가 GUID를 표기하는 방식을 확인한 근거
