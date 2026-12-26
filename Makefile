@@ -1,4 +1,4 @@
-.PHONY: install lint type test test-all up down crosscheck evalset
+.PHONY: install lint type test test-all up down crosscheck evalset recordings
 
 install:
 	uv sync
@@ -43,3 +43,8 @@ evalset:
 	uv run python scripts/check_evalset.py --files
 	uv run python scripts/baseline.py --check
 	uv run python scripts/render_baseline.py --check
+
+# 사람이 쓴 룰을 공개 공격 녹화(3.4GB)에 다시 돌려 커밋된 보고서와 비교한다. CI에서는 돌리지 않는다
+recordings:
+	uv run python -m sigma_repair_agent.data.fetch sigma attack-data
+	uv run python scripts/recordings.py --check

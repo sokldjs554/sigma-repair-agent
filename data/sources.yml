@@ -17,7 +17,7 @@ sources:
     url: https://github.com/splunk/attack_data
     commit: 5950536c6392deaf5332da997ce41c48f4ac4e05
     license: Apache-2.0
-    role: 공격 기법별 녹화 로그의 색인(로그 본문은 LFS 파일이라 아래에 따로 적는다)
+    role: 공격 기법별 녹화 로그의 색인. 본문은 LFS 파일이고, 색인에 적힌 해시로 검증해 받는다(scripts/recordings.py)
 
   - kind: git
     name: argfuscator

@@ -17,6 +17,7 @@ from sigma_repair_agent.scoring import Rate, score
 DOC = ROOT / "docs" / "evalset.md"
 VARIANTS = ROOT / "reports" / "baseline-variants.json"
 BENIGN = ROOT / "reports" / "baseline-benign.json"
+RECORDINGS = ROOT / "reports" / "baseline-recordings.json"
 BEGIN, END = "<!-- baseline:begin -->", "<!-- baseline:end -->"
 LABELS = {
     "rename": "파일 이름 변경",
@@ -114,6 +115,45 @@ def benign_counts(evalset: Evalset, benign: dict) -> list[str]:
     return lines
 
 
+def recording_counts(evalset: Evalset, recordings: dict) -> list[str]:
+    info = recordings["recordings"]
+    lines = [
+        "**같은 룰이 다른 사람의 공격 녹화에서 걸린 곳 (회귀 확인의 대상)**",
+        "",
+        f"녹화 {info['listed']:,}개({info['bytes'] / 1e9:.1f}GB)에서 프로세스 생성 이벤트"
+        f" {info['process_events']:,}건을 읽었다. 읽지 못한 녹화는 {len(info['unreadable'])}개,"
+        f" 프로세스 생성 이벤트가 없는 녹화는 {info['without_process_events']}개다."
+        f" attack_data 커밋 `{recordings['attack_data_commit'][:7]}`.",
+        "",
+        "| 구분 | 녹화의 범위 | 룰이 걸린 녹화가 있는 문항 | 문항과 녹화의 쌍 | 걸린 이벤트 |",
+        "|---|---|---|---|---|",
+    ]
+    scopes = (
+        ("세부 기법까지 같은 녹화", {"same"}),
+        ("상위 기법이 같은 녹화까지", {"same", "parent"}),
+        ("모든 녹화", {"same", "parent", "other"}),
+    )
+    for split, label in SPLITS.items():
+        total = len(evalset.split(split))
+        for scope, levels in scopes:
+            rows = [
+                (item.id, row)
+                for item in evalset.split(split)
+                for row in recordings["items"][item.id]
+                if row["closeness"] in levels
+            ]
+            lines.append(
+                f"| {label} | {scope} | {len({i for i, _ in rows})}/{total} | {len(rows):,} |"
+                f" {sum(row['events'] for _, row in rows):,} |"
+            )
+    lines += [
+        "",
+        "시험용 문항의 룰이 걸린 녹화는 연습용에서 쓰지 않는다."
+        f" 그래서 연습용에서 뺀 쌍이 {recordings['withheld_from_dev']}개다.",
+    ]
+    return lines
+
+
 def _rate(rate: Rate) -> str:
     if rate.value is None:
         return "해당 없음"
@@ -155,9 +195,10 @@ def render() -> str:
     evalset = load()
     variants = json.loads(VARIANTS.read_text(encoding="utf-8"))
     benign = json.loads(BENIGN.read_text(encoding="utf-8"))
+    recordings = json.loads(RECORDINGS.read_text(encoding="utf-8"))
     lock = variants["evalset_sha256"]
-    if benign["evalset_sha256"] != lock:
-        raise SystemExit("the two baseline reports were made from different evalsets")
+    if {benign["evalset_sha256"], recordings["evalset_sha256"]} != {lock}:
+        raise SystemExit("the baseline reports were made from different evalsets")
     head = [
         f"평가셋 해시 `{lock[:12]}`, Sigma 룰 커밋 `{variants['sigma_commit'][:7]}`,"
         f" 실행기 버전 {variants['engine_version']}.",
@@ -167,6 +208,7 @@ def render() -> str:
         composition(evalset),
         raw_counts(evalset, variants),
         benign_counts(evalset, benign),
+        recording_counts(evalset, recordings),
         scorecards(evalset, variants, benign),
     ]
     body: list[str] = []
