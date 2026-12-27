@@ -173,8 +173,11 @@ def scorecards(evalset: Evalset, variants: dict, benign: dict) -> list[str]:
     lines = ["**사람이 쓴 룰의 기준 점수표**", ""]
     try:
         rows = []
+        notes = []
         for label, items, rounds in subsets:
             card = score(human_rule_outcomes(evalset, variants, benign, items=items, rounds=rounds))
+            if card.notes:
+                notes.append(f"- {label}: {'. '.join(card.notes)}.")
             rows.append(
                 f"| {label} | {_rate(card.first_detection)} | {_rate(card.after_fix_detection)} |"
                 f" {_rate(card.regression)} | {card.benign_added} |"
@@ -187,7 +190,12 @@ def scorecards(evalset: Evalset, variants: dict, benign: dict) -> list[str]:
         "|---|---|---|---|---|",
         *rows,
         "",
-        "룰을 고치지 않았으므로 수정 후 탐지율은 같은 룰을 채점 로그에 돌린 값이다.",
+        "룰을 고치지 않았으므로 수정 후 탐지율은 같은 룰을 채점 로그에 돌린 값이다."
+        " 괄호 안은 (센 것/전체, 95% 구간)이다.",
+        "",
+        "채점 함수가 남긴 참고:",
+        "",
+        *notes,
     ]
 
 

@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 0 | 저장소 뼈대, 컨테이너, 자료 검증, 사전 측정 | 저장소 이름, 장비 사양 | 완료 |
 | 1 | 룰 실행기: 룰과 로그를 넣으면 탐지와 오탐이 나온다 | U1 채택·보류·기각 기준 | 완료 |
-| 2 | 변형 생성기, 회차 시나리오, 고정된 평가셋 | U2 채점 함수 | 검토 중 (U2 남음) |
+| 2 | 변형 생성기, 회차 시나리오, 고정된 평가셋 | U2 채점 함수 | 완료 |
 | 3 | 룰 초안·수정안 생성, 근거 인용, 비교 대상 두 가지 | U3 오탐 사례 검토 | 시작 전 |
 | 4 | 수정 에이전트, 수정 이력, 읽기 전용 도구 | U4 분기 함수, U5 도구 한 개 | 시작 전 |
 | 5 | 비교표, 회차별 결과, 실패 시험 | U6 암기 검사와 결과 해석 | 시작 전 |
@@ -143,8 +143,8 @@
 | 회차 시나리오, 연습용·시험용 분리, 최신 구간 | 끝 | [`evalset.md`](evalset.md), `sigma_repair_agent.evalset` |
 | 누수 검사와 평가셋 해시 고정 | 끝 | `scripts/check_evalset.py`, `data/evalset/` |
 | 사람이 쓴 룰의 원자료 | 끝 | `reports/baseline-*.json`, `evalset.md`의 "현재 값" |
-| U2 채점 함수 | 사용자 과제, 시작 전 | [`tasks/U2.md`](tasks/U2.md) |
-| 기준 점수표 | U2 뒤에 생성 | `scripts/render_baseline.py` |
+| U2 채점 함수 | 끝 (사용자 구현) | [`tasks/U2.md`](tasks/U2.md), `sigma_repair_agent.scoring` |
+| 기준 점수표 | 끝 | `scripts/render_baseline.py`, `evalset.md`의 "현재 값" |
 | 다른 사람의 녹화에 대한 원자료 | 끝 | `scripts/recordings.py`, `reports/baseline-recordings.json` |
 
 계획과 달라진 것과 검토에서 정할 것:
