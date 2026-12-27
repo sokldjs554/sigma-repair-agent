@@ -1,4 +1,4 @@
-.PHONY: install lint type test test-all up down crosscheck evalset recordings
+.PHONY: install lint type test test-all up down crosscheck evalset recordings benign-stores runs
 
 install:
 	uv sync
@@ -48,3 +48,25 @@ evalset:
 recordings:
 	uv run python -m sigma_repair_agent.data.fetch sigma attack-data
 	uv run python scripts/recordings.py --check
+
+# 정상 로그 두 묶음을 받아 이벤트 저장소로 만든다(이미 있으면 건너뛴다)
+benign-stores:
+	uv run python -m sigma_repair_agent.data.fetch baseline-win7-x86 baseline-win10-client
+	mkdir -p data/cache/extracted data/cache/stores
+	test -f data/cache/stores/win7.sqlite || (tar -xzf data/cache/baseline-win7-x86/win7-x86.tgz -C data/cache/extracted && \
+		uv run python -m sigma_repair_agent.cli ingest data/cache/extracted/win7-x86 --name win7 --out data/cache/stores/win7.sqlite)
+	test -f data/cache/stores/win10.sqlite || (tar -xzf data/cache/baseline-win10-client/win10-client.tgz -C data/cache/extracted && \
+		uv run python -m sigma_repair_agent.cli ingest data/cache/extracted/Logs_Client --name Logs_Client --out data/cache/stores/win10.sqlite)
+
+RUN_METHOD = uv run python scripts/run_method.py --split dev --check \
+	--benign win7=data/cache/stores/win7.sqlite win10=data/cache/stores/win10.sqlite \
+	--recordings data/cache/recordings/process.sqlite
+
+# 수정 방식을 연습용 문항에 다시 돌려 커밋된 결과와 비교한다. 시험용은 여기서 돌리지 않는다
+runs: benign-stores evalset recordings
+	$(RUN_METHOD) --method rule_based
+	$(RUN_METHOD) --method rule_based --withhold rename
+	$(RUN_METHOD) --method rule_based --withhold relocate
+	$(RUN_METHOD) --method rule_based --withhold option_char
+	$(RUN_METHOD) --method rule_based --withhold quote_insert
+	uv run python scripts/render_runs.py --check

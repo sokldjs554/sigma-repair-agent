@@ -119,4 +119,6 @@ jobs:
         run: uv run python scripts/baseline.py --check
 
       - name: Document matches the reports
-        run: uv run python scripts/render_baseline.py --check
+        run: |
+          uv run python scripts/render_baseline.py --check
+          uv run python scripts/render_runs.py --check

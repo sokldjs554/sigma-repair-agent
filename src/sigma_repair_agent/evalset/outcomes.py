@@ -45,3 +45,31 @@ def human_rule_outcomes(
             caught += 1 if cell["repair"]["own"] else 0
         out.append(ItemOutcome(item.id, benign_hits, tuple(made)))
     return out
+
+
+def outcomes_of_run(
+    report: Mapping[str, Any],
+    *,
+    rounds: Callable[[Mapping[str, Any]], bool] = lambda rnd: True,
+) -> list[ItemOutcome]:
+    """`scripts/run_method.py`가 쓴 결과를 채점 함수의 입력으로 옮긴다."""
+    return [
+        ItemOutcome(
+            item_id,
+            item["benign_hits_before"],
+            tuple(
+                RoundOutcome(
+                    kind=rnd["kind"],
+                    first_hit=rnd["first_hit"],
+                    adopted=rnd["adopted"],
+                    scoring_hits=tuple(rnd["scoring_hits"]),
+                    earlier_total=rnd["earlier_total"],
+                    earlier_lost=rnd["earlier_lost"],
+                    benign_hits=rnd["benign_hits"],
+                )
+                for rnd in item["rounds"]
+                if rounds(rnd)
+            ),
+        )
+        for item_id, item in sorted(report["items"].items())
+    ]
