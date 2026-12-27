@@ -38,6 +38,9 @@ STORES="win7=$CACHE/stores/win7.sqlite win10=$CACHE/stores/win10.sqlite"
 # 명령마다 "No module named 'wrapt'"라는 줄이 찍힌다. 따로 받은 파이썬은 그 파일을 읽지 않는다.
 export UV_PYTHON_PREFERENCE=only-managed UV_PYTHON=3.13
 
+# 실행 정보 파일의 이름에 붙인다. 여러 번 나눠 돌려도 앞선 실행의 정보를 덮어쓰지 않는다.
+RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
+
 step() { echo; echo "=== $* ($(date -u +%H:%M:%S) UTC)"; }
 
 step "1/5 의존성"
@@ -65,9 +68,11 @@ curl -sf "http://$OLLAMA_HOST/api/version" || { echo "모델 서버가 뜨지 �
 echo
 
 # 끊겨도 남겨 둘 것(받은 응답, 끝난 조건의 결과)을 결과 폴더 아래에 둔다. 다시 돌리면 거기서
-# 이어서 한다. 코드가 바뀌면 예전 응답을 섞어 쓰지 않도록 커밋별로 따로 둔다.
+# 이어서 한다. 결과를 바꿀 수 있는 코드(패키지와 실행 스크립트)가 바뀌면 예전 것을 섞어 쓰지
+# 않도록 그 코드의 지문별로 따로 둔다. 문서나 노트북만 바뀐 커밋에서는 그대로 이어서 한다.
 # 거기에는 글로 된 파일만 둔다(실행 중에 쓰는 SQLite 파일은 저장소 폴더에 둔다).
-STATE=${STATE:-$OUT/sigma-repair-state}/$(git rev-parse --short HEAD 2>/dev/null || echo nogit)
+CODE=$(git rev-parse HEAD:src HEAD:scripts/run_method.py 2>/dev/null | sha256sum | cut -c1-12)
+STATE=${STATE:-$OUT/sigma-repair-state}/$CODE
 OTHER=$CACHE/runs/not-for-evaluation   # 동작 확인용 모델의 결과가 가는 곳
 mkdir -p "$STATE/work" "$STATE/reports/llm" "$STATE/reports/runs" "$STATE/not-for-evaluation" \
   reports/llm reports/runs reports/kaggle "$OTHER"
@@ -84,11 +89,17 @@ finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
 }
 
 pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝날 때마다 다시 묶는다
-  cp reports/runs/plain_rag.*."$SPLIT".json reports/kaggle/ 2>/dev/null || true
+  # 여기서 만든 보고서만 옮긴다. 저장소에 이미 올라와 있는 조건의 것은 건드리지 않는다.
+  local report
+  for report in reports/runs/plain_rag.*."$SPLIT".json; do
+    [ -f "$report" ] || continue
+    git ls-files --error-unmatch "$report" >/dev/null 2>&1 || cp "$report" reports/kaggle/
+  done
   # 동작 확인용 모델의 결과는 보고서 폴더 밖에 있다. 확인할 수 있게 함께 묶는다.
   cp "$OTHER"/* reports/kaggle/ 2>/dev/null || true
   {
     echo "commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
+    echo "code: $CODE"
     echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "ollama: $("$OLLAMA" --version 2>&1 | tail -1)"
     echo "models: $MODELS"
@@ -97,7 +108,7 @@ pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝�
     echo "finished: $*"
     echo "--- gpu"
     nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null || echo "no nvidia-smi"
-  } > reports/kaggle/run-info.txt
+  } > "reports/kaggle/run-info.$RUN_ID.txt"
   python3 - "$OUT/sigma-repair-kaggle-output.zip" <<'PY'
 import os, sys, zipfile
 from pathlib import Path
