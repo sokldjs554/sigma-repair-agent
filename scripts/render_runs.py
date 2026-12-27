@@ -165,14 +165,18 @@ def rotation(split: str, runs: dict, evalset) -> list[str]:  # type: ignore[no-u
                     f" {with_rule if count else '해당 없음'} | {note} |"
                 )
                 continue
-            same = sum(missed(r) for item in hidden["items"].values() for r in item["rounds"])
-            if same != count:
-                raise SystemExit(f"{kind}: the two runs disagree on which rounds were missed")
+            # 앞 회차에서 채택된 수정이 다르면 뒤 회차에서 처음에 놓치는지도 달라진다. 그래서 두
+            # 실행의 분모가 다를 수 있다. 맞추지 않고 각자의 분모를 그대로 보인다.
             cells = [
                 _rate(score(outcomes_of_run(run, rounds=missed)).after_fix_detection)
                 for run in (told, hidden)
             ]
             lines.append(f"| {method} | {LABELS[kind]} | {count} | {cells[0]} | {cells[1]} |")
+    lines += [
+        "",
+        "'처음에 놓친 회차'는 모두 알려 준 실행에서 센 것이다. 앞 회차에서 채택된 수정이 다르면"
+        " 뒤 회차를 처음에 놓치는지도 달라지므로, 알려 주지 않은 실행의 분모는 다를 수 있다.",
+    ]
     return lines
 
 

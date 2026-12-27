@@ -61,7 +61,7 @@
 | 3 | 비교 대상 1 규칙 기반 수정기, 결과를 표로 옮기는 스크립트, `docs/repair.md` | Claude | 연습용만 보고 만들었고 시험용은 돌리지 않음 |
 | 3 | LLM 연결 계층(`sigma_repair_agent.llm`), 찾아보는 자료와 검색(`sigma_repair_agent.knowledge`), 비교 대상 2 일반 RAG(`repair.plain_rag`, `repair.prompt`) | Claude | 필드 사전과 변형별 수정 노트의 글도 Claude가 썼다 |
 | 3 | Kaggle·Colab 실행 스크립트와 노트북(`scripts/kaggle_run.sh`, `notebooks/kaggle_run.ipynb`, `notebooks/colab_run.ipynb`), `docs/kaggle.md` | Claude | Kaggle·Colab에서 실행하는 것은 사용자 |
-| 3 | Kaggle에서 `qwen3-14b` 실행(연습용, 모두 알려 준 조건), 결과 파일 전달 | 사용자 | 받은 응답으로 재생해 Kaggle의 결과와 같은지 확인한 것은 Claude |
+| 3 | 무료 GPU 노트북에서 두 모델 실행(연습용, 다섯 조건씩 열 가지), 결과 파일 전달 | 사용자 | 받은 응답으로 재생해 노트북의 결과와 같은지 확인한 것은 Claude |
 | 3 | 결정: 모델은 Kaggle의 무료 GPU에서 돌린다 | 사용자 | 개발 장비 사양을 보고 사용자가 정함. Claude가 후보 모델 둘을 제안 |
 | 2 | U2의 인터페이스와 성질 테스트 (`sigma_repair_agent.scoring`의 자료형, `tests/test_scoring.py`) | Claude | |
 

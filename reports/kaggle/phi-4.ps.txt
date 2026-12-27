@@ -1,0 +1,2 @@
+NAME                 ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL             
+phi-4-q4ks:latest    98c85ba38bc8    11 GB    100% GPU     16384      llamacpp    24 hours from now    
