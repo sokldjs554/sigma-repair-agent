@@ -12,6 +12,7 @@ from render_baseline import BENIGN, LABELS, SPLITS, VARIANTS, _rate
 
 from sigma_repair_agent.evalset.model import ROOT, load
 from sigma_repair_agent.evalset.outcomes import human_rule_outcomes, outcomes_of_run
+from sigma_repair_agent.knowledge.store import note_docs
 from sigma_repair_agent.scoring import score
 
 RUNS = ROOT / "reports" / "runs"
@@ -142,6 +143,8 @@ def rotation(split: str, runs: dict, evalset) -> list[str]:  # type: ignore[no-u
         " | 알려 주지 않음: 수정 후 탐지율 |",
         "|---|---|---|---|---|",
     ]
+    # 모델에 주는 자료 가운데 종류별 이름표가 붙은 것. 이 종류들은 숨기고 돌릴 수 있다.
+    labelled = {kind for doc in note_docs() for kind in doc.kinds}
     for (method, withheld), told in runs.items():
         if withheld:
             continue
@@ -154,6 +157,8 @@ def rotation(split: str, runs: dict, evalset) -> list[str]:  # type: ignore[no-u
             count = sum(missed(r) for item in told["items"].values() for r in item["rounds"])
             if hidden is None:
                 note = "알려 줄 규칙이 없다" if count else "놓친 회차가 없다"
+                if count and told.get("model") and kind in labelled:
+                    note = "아직 돌리지 않았다"
                 with_rule = _rate(score(outcomes_of_run(told, rounds=missed)).after_fix_detection)
                 lines.append(
                     f"| {method} | {LABELS[kind]} | {count} |"

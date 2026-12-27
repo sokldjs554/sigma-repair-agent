@@ -169,6 +169,12 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--check", action="store_true", help="커밋된 결과와 다르면 실패한다")
     parser.add_argument("--first", type=int, help="앞의 N문항만 돈다. 동작 확인용 모델에서만 된다")
+    parser.add_argument(
+        "--work-dir",
+        type=Path,
+        default=CACHE / "runs",
+        help="서버에서 받는 응답을 문항별로 쌓아 둘 폴더. 끊겨도 남는 곳이면 이어서 돈다",
+    )
     args = parser.parse_args()
     if args.split == "eval" and not args.final:
         print("시험용은 --final을 붙여야 돈다", file=sys.stderr)
@@ -198,7 +204,7 @@ def main() -> int:
             "model": args.model,
             "url": args.llm_url,
             "stored": str(responses_dir / f"{name}.{args.split}.jsonl"),
-            "work": str(CACHE / "runs" / f"{name}.{args.split}" / "responses"),
+            "work": str(args.work_dir / f"{name}.{args.split}" / "responses"),
             "sigma": str(args.sigma),
             "attack": str(args.attack),
         }

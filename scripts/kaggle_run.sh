@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GPU가 있는 무료 노트북(Kaggle)에서 LLM을 쓰는 방식을 돌리고, 모델의 응답을 묶어 낸다.
+# GPU가 있는 무료 노트북(Kaggle, Colab)에서 LLM을 쓰는 방식을 돌리고, 모델의 응답을 묶어 낸다.
 #
 #   bash scripts/kaggle_run.sh
 #
@@ -12,6 +12,7 @@
 #   MODELS      돌릴 모델들                      (기본: "qwen3-14b phi-4")
 #   CONDITIONS  숨길 변형 종류들. "-"는 숨기지 않음 (기본: "- rename relocate option_char quote_insert")
 #   OUT         결과 zip을 둘 폴더                (기본: /kaggle/working, 없으면 현재 폴더)
+#               Colab에서는 구글 드라이브의 폴더를 준다. 세션이 끊겨도 남는 곳이어야 이어서 돈다.
 #   STATE       이어서 하는 데 쓰는 것을 둘 폴더   (기본: $OUT/sigma-repair-state)
 #   ALLOW_CPU   1이면 GPU가 없어도 돈다(동작 확인용)
 #   FIRST       앞의 N문항만 돈다(동작 확인용 모델에서만 된다)
@@ -53,6 +54,8 @@ step "3/5 모델 서버"
 if [ "$ALLOW_CPU" = 1 ]; then cpu=(--cpu-only); else cpu=(); fi
 uv run --with zstandard python scripts/install_ollama.py "$OLLAMA_DIR" "${cpu[@]}"
 STARTED=0
+# 어디서 멈추든 여기서 띄운 서버는 끈다.
+trap '[ "$STARTED" = 0 ] || kill "$STARTED" 2>/dev/null || true' EXIT
 if ! curl -sf "http://$OLLAMA_HOST/api/version" >/dev/null; then
   nohup "$OLLAMA" serve > "$CACHE/ollama-serve.log" 2>&1 &
   STARTED=$!
@@ -63,24 +66,27 @@ echo
 
 # 끊겨도 남겨 둘 것(받은 응답, 끝난 조건의 결과)을 결과 폴더 아래에 둔다. 다시 돌리면 거기서
 # 이어서 한다. 코드가 바뀌면 예전 응답을 섞어 쓰지 않도록 커밋별로 따로 둔다.
+# 거기에는 글로 된 파일만 둔다(실행 중에 쓰는 SQLite 파일은 저장소 폴더에 둔다).
 STATE=${STATE:-$OUT/sigma-repair-state}/$(git rev-parse --short HEAD 2>/dev/null || echo nogit)
-mkdir -p "$STATE/runs" "$STATE/reports/llm" "$STATE/reports/runs" reports/llm reports/runs reports/kaggle
-[ -e "$CACHE/runs" ] || ln -s "$STATE/runs" "$CACHE/runs"
+OTHER=$CACHE/runs/not-for-evaluation   # 동작 확인용 모델의 결과가 가는 곳
+mkdir -p "$STATE/work" "$STATE/reports/llm" "$STATE/reports/runs" "$STATE/not-for-evaluation" \
+  reports/llm reports/runs reports/kaggle "$OTHER"
 cp -n "$STATE"/reports/llm/*.jsonl reports/llm/ 2>/dev/null || true
 cp -n "$STATE"/reports/runs/*.json reports/runs/ 2>/dev/null || true
+cp -n "$STATE"/not-for-evaluation/* "$OTHER"/ 2>/dev/null || true
 
 run_name() { if [ "$2" = "-" ]; then echo "plain_rag.$1"; else echo "plain_rag.$1-$2"; fi; }
 
 finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
-  local name=$1 other=$CACHE/runs/not-for-evaluation
+  local name=$1
   { [ -f "reports/llm/$name.$SPLIT.jsonl" ] && [ -f "reports/runs/$name.$SPLIT.json" ]; } ||
-    { [ -f "$other/$name.$SPLIT.jsonl" ] && [ -f "$other/$name.$SPLIT.json" ]; }
+    { [ -f "$OTHER/$name.$SPLIT.jsonl" ] && [ -f "$OTHER/$name.$SPLIT.json" ]; }
 }
 
 pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝날 때마다 다시 묶는다
   cp reports/runs/plain_rag.*."$SPLIT".json reports/kaggle/ 2>/dev/null || true
   # 동작 확인용 모델의 결과는 보고서 폴더 밖에 있다. 확인할 수 있게 함께 묶는다.
-  cp "$CACHE"/runs/not-for-evaluation/* reports/kaggle/ 2>/dev/null || true
+  cp "$OTHER"/* reports/kaggle/ 2>/dev/null || true
   {
     echo "commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
     echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -135,9 +141,10 @@ for model in $MODELS; do
     echo "--- $model, 숨긴 종류: $kind"
     uv run python scripts/run_method.py --method plain_rag --model "$model" \
       --llm-url "http://$OLLAMA_HOST/v1" --split "$SPLIT" --jobs 1 --benign $STORES \
-      "${withhold[@]}" ${FIRST:+--first "$FIRST"}
+      --work-dir "$STATE/work" "${withhold[@]}" ${FIRST:+--first "$FIRST"}
     cp "reports/llm/$name.$SPLIT.jsonl" "$STATE/reports/llm/" 2>/dev/null || true
     cp "reports/runs/$name.$SPLIT.json" "$STATE/reports/runs/" 2>/dev/null || true
+    cp "$OTHER/$name.$SPLIT".* "$STATE/not-for-evaluation/" 2>/dev/null || true
     DONE="$DONE $name"
     pack $DONE
     echo "    여기까지의 결과: $OUT/sigma-repair-kaggle-output.zip"
@@ -148,6 +155,5 @@ done
 step "5/5 결과 묶기"
 pack $DONE
 python3 -c "import sys, zipfile; print('\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))" "$OUT/sigma-repair-kaggle-output.zip"
-[ "$STARTED" = 0 ] || kill "$STARTED" 2>/dev/null || true
 echo
 echo "끝. 결과 파일: $OUT/sigma-repair-kaggle-output.zip"

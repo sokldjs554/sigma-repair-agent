@@ -194,7 +194,7 @@
 | 비교 대상 1, 규칙 기반 (종류별 규칙을 하나씩 뺄 수 있음) | 끝, 연습용에서 실행 | `sigma_repair_agent.repair.rule_based`, `reports/runs/` |
 | LLM 연결 계층: 연결 대상 교체, 응답 저장과 재생, 모델 파일 고정 | 끝 | `sigma_repair_agent.llm`, `scripts/get_model.py` |
 | 검색: 기법 설명, 필드 사전, 연습용 룰, 변형별 수정 노트 | 끝 | `sigma_repair_agent.knowledge` |
-| 비교 대상 2, 일반 RAG | 코드와 테스트 끝. 평가용 모델로는 아직 돌리지 않음 | `sigma_repair_agent.repair.plain_rag`, [`kaggle.md`](kaggle.md) |
+| 비교 대상 2, 일반 RAG | 코드와 테스트 끝. `qwen3-14b`로 연습용의 첫 조건(모두 알려 줌)을 돌린 결과가 있다. 나머지 네 조건과 `phi-4`는 아직 돌리지 않음 | `sigma_repair_agent.repair.plain_rag`, [`kaggle.md`](kaggle.md) |
 | U3 오탐 사례 검토 | 사용자 과제, 시작 전 | |
 
 계획과 달라진 것:

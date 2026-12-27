@@ -4,17 +4,18 @@
     uv run python scripts/get_model.py qwen3-14b --ollama /path/to/ollama
 
 받는 곳과 판, 파일의 sha256은 `src/sigma_repair_agent/llm/models.yml`에 있다. 해시가 다르면
-등록하지 않는다. 이미 받은 파일은 다시 받지 않는다.
+등록하지 않는다. 이미 받은 파일은 다시 받지 않는다. 받다가 끊기거나 서버가 잠깐 거절하면
+받은 데서 이어 받는다.
 """
 
 import argparse
 import hashlib
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 from sigma_repair_agent.evalset.model import ROOT
+from sigma_repair_agent.llm.download import DownloadFailed, download
 from sigma_repair_agent.llm.models import download_url, load_profiles
 
 MODELS = ROOT / "data" / "cache" / "models"
@@ -42,24 +43,27 @@ def main() -> int:
     if not target.exists() or target.stat().st_size != profile.size:
         url = download_url(profile)
         print(f"받는 중: {url} ({profile.size / 1e9:.1f} GB)", flush=True)
-        partial = target.with_suffix(".part")
-        with urllib.request.urlopen(url, timeout=120) as reply, partial.open("wb") as out:  # noqa: S310
-            done = 0
-            for block in iter(lambda: reply.read(1 << 22), b""):
-                out.write(block)
-                before, done = done, done + len(block)
-                if done // (1 << 30) != before // (1 << 30):
-                    print(f"  {done / 1e9:.1f} GB", flush=True)
-        partial.replace(target)
+        try:
+            download(url, target, profile.size, report=lambda line: print(line, flush=True))
+        except DownloadFailed as error:
+            print(f"받지 못했다: {error}", file=sys.stderr)
+            return 1
     actual = sha256_of(target)
     if actual != profile.sha256:
         print(f"해시가 다르다: {actual} (기대 {profile.sha256}). 등록하지 않는다", file=sys.stderr)
         return 1
     modelfile = MODELS / f"{profile.served}.Modelfile"
     modelfile.write_text(f"FROM {target}\n", encoding="utf-8")
-    subprocess.run(  # noqa: S603
-        [args.ollama, "create", profile.served, "-f", str(modelfile)], check=True
+    # 진행 표시가 수천 줄씩 찍히므로 화면에 내보내지 않는다. 실패했을 때만 끝부분을 보여 준다.
+    created = subprocess.run(  # noqa: S603
+        [args.ollama, "create", profile.served, "-f", str(modelfile)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
+    if created.returncode != 0:
+        print((created.stdout + created.stderr)[-2000:], file=sys.stderr)
+        return 1
     print(f"등록했다: {profile.served} ({profile.file}, sha256 {actual[:12]})")
     if args.discard_file:
         target.unlink()
