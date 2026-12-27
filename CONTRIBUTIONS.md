@@ -59,6 +59,9 @@
 | 2 | 공개 공격 녹화를 받아 검증하고 원래 룰을 돌리는 스크립트와 보고서 | Claude | 전체를 파싱해 잰 결과와 쌍 단위로 같음을 확인 |
 | 3 | 수정안의 모양, 실행 전 검사(근거 인용), 회차 진행(`sigma_repair_agent.repair`) | Claude | 채택은 사용자의 U1 `decide`가, 점수는 U2 `score`가 정한다 |
 | 3 | 비교 대상 1 규칙 기반 수정기, 결과를 표로 옮기는 스크립트, `docs/repair.md` | Claude | 연습용만 보고 만들었고 시험용은 돌리지 않음 |
+| 3 | LLM 연결 계층(`sigma_repair_agent.llm`), 찾아보는 자료와 검색(`sigma_repair_agent.knowledge`), 비교 대상 2 일반 RAG(`repair.plain_rag`, `repair.prompt`) | Claude | 필드 사전과 변형별 수정 노트의 글도 Claude가 썼다 |
+| 3 | Kaggle 실행 스크립트와 노트북(`scripts/kaggle_run.sh`, `notebooks/kaggle_run.ipynb`), `docs/kaggle.md` | Claude | Kaggle에서 실행하는 것은 사용자 |
+| 3 | 결정: 모델은 Kaggle의 무료 GPU에서 돌린다 | 사용자 | 개발 장비 사양을 보고 사용자가 정함. Claude가 후보 모델 둘을 제안 |
 | 2 | U2의 인터페이스와 성질 테스트 (`sigma_repair_agent.scoring`의 자료형, `tests/test_scoring.py`) | Claude | |
 
 ## 사용자 과제

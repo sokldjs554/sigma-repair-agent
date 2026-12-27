@@ -39,6 +39,16 @@ sources:
       - /LICENSE.txt
 
   - kind: file
+    name: attack-stix
+    url: https://raw.githubusercontent.com/mitre-attack/attack-stix-data/1a83e72713353005cd271abcf6a7ff18dae2e80f/enterprise-attack/enterprise-attack-20.2.json
+    version: "20.2"
+    sha256: 3c1241303e9bac247574e1754c37cb0c21358b322fa95e6475c454c279b0a577
+    size: 55674127
+    license: ATT&CK Terms of Use
+    role: 공격 기법의 이름과 설명. 수정안을 쓸 때 찾아보는 자료
+    notes: © The MITRE Corporation. 저장소에 넣지 않고 받아서 읽는다. 설명의 앞부분만 지시문에 넣는다.
+
+  - kind: file
     name: evtx-sigma-checker
     url: https://github.com/NextronSystems/evtx-baseline/releases/download/v0.8.5/evtx-sigma-checker
     version: v0.8.5

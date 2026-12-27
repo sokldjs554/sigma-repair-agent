@@ -1,0 +1,55 @@
+# 변형 종류별 수정 노트. Claude가 썼다(변형 생성기를 만든 쪽이 썼다는 점은 docs/repair.md에 적는다).
+# 특정 변형에 관한 지식은 이 파일에만 두고, 노트마다 변형 종류의 이름표(kind)를 붙인다.
+# 어떤 종류를 "알려 주지 않는" 실행에서는 그 이름표가 붙은 노트를 통째로 뺀다.
+# 규칙 기반 방식과 같은 네 종류에만 있다. 나머지 세 종류는 연습용에 놓친 사례가 없다.
+# 기법 설명 가운데 특정 변형을 그대로 설명하는 것. 그 종류를 숨길 때 함께 뺀다.
+technique_kinds:
+  T1036: [rename, relocate]
+  T1036.003: [rename]
+  T1036.005: [rename, relocate]
+  T1027: [option_char, quote_insert]
+  T1027.010: [option_char, quote_insert]
+
+notes:
+  - id: note-rename
+    kind: rename
+    title: The program was copied under another file name
+    text: >-
+      An attacker can copy a system program to a new file name and run the copy. The path in
+      Image then no longer ends with the usual file name, so a selection that tests
+      Image|endswith stops matching. OriginalFileName is read from the file itself and keeps
+      the original name. Repair: where a selection identifies the program by Image|endswith,
+      add an alternative that identifies it by OriginalFileName, and keep the other tests of
+      that selection in both alternatives.
+
+  - id: note-relocate
+    kind: relocate
+    title: The program was run from another folder
+    text: >-
+      An attacker can copy a system program into another folder and run it from there. Tests on
+      the folder part of Image (a full path, Image|startswith, Image|contains with a folder
+      name) stop matching although the program is the same. Repair: add an alternative that
+      does not depend on the folder and identifies the program by OriginalFileName instead.
+
+  - id: note-option-char
+    kind: option_char
+    title: An option was written with a different leading character
+    text: >-
+      Many Windows programs accept an option with several leading characters, for example
+      /option, -option, and Unicode dashes such as en dash, em dash and horizontal bar. A
+      CommandLine test that contains one spelling misses the others. Repair: use the
+      `windash` modifier (for example CommandLine|contains|windash) which matches the
+      hyphen, slash and dash spellings, or a regular expression with a character class such
+      as [-/\x{2013}\x{2014}\x{2015}] in front of the option name. Include any other leading
+      character that appears in the missed event.
+
+  - id: note-quote-insert
+    kind: quote_insert
+    title: Double quotes were inserted inside words of the command line
+    text: >-
+      The Windows argument parser removes double quotes, so a program receives the same
+      arguments when quotes are inserted inside a word (for example re"g" sa"ve"). The
+      recorded CommandLine keeps the quotes, so substring tests on the plain word miss it.
+      Repair: replace the affected CommandLine substring tests by regular expressions that
+      allow optional double quotes between the characters of each word, for example
+      (?i)s"*a"*v"*e. Use CommandLine|re|all when every word must be present.

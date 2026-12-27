@@ -25,6 +25,7 @@ from sigma_repair_agent.repair.proposal import (
     LogEvent,
     Proposal,
     check_proposal,
+    visible_fields,
 )
 from sigma_repair_agent.scoring import ItemOutcome, RoundOutcome
 from sigma_repair_agent.sigma.runner import RunResult, Status, rule_digest, run_rule
@@ -63,10 +64,16 @@ def prepare(item: Item, sigma: Path, files: Path, work: Path) -> Workspace:
     return Workspace(visible, hidden if scoring else None, logs)
 
 
-def target_events(path: Path, targets: Sequence[int]) -> tuple[LogEvent, ...]:
+def target_events(
+    path: Path, targets: Sequence[int], fields: frozenset[str] | None = None
+) -> tuple[LogEvent, ...]:
+    """룰이 잡았어야 할 이벤트를 읽는다. `fields`를 주면 그 필드만 남긴다."""
     wanted = set(targets)
     return tuple(
-        LogEvent(event.record_id, dict(event.fields))
+        LogEvent(
+            event.record_id,
+            {k: v for k, v in event.fields.items() if fields is None or k in fields},
+        )
         for event in read_log(path, ReadReport())
         if event.record_id in wanted
     )
@@ -149,6 +156,7 @@ def run_item(
             )
         return Evidence(check, earlier, tuple(checks))
 
+    shown = visible_fields(base_rule)
     rule = base_rule
     history: list[Proposal] = []
     seen: list[tuple[str, str]] = [("원본", item.sample_sha256)]
@@ -164,8 +172,10 @@ def run_item(
             case = Case(
                 base_rule=base_rule,
                 rule=rule,
-                missed=target_events(workspace.logs[rnd.repair.sha256], item.targets),
-                earlier=tuple(target_events(workspace.logs[s], item.targets) for _, s in seen),
+                missed=target_events(workspace.logs[rnd.repair.sha256], item.targets, shown),
+                earlier=tuple(
+                    target_events(workspace.logs[s], item.targets, shown) for _, s in seen
+                ),
                 history=tuple(history),
             )
             while len(attempts) < max_attempts:

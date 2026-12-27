@@ -12,6 +12,9 @@
 | 정상 로그 7종 | [NextronSystems/evtx-baseline](https://github.com/NextronSystems/evtx-baseline) | 릴리스 v0.8.5 | Apache-2.0 | 오탐 측정 |
 | 룰 검사 도구 | 같은 저장소의 `evtx-sigma-checker` | 릴리스 v0.8.5 | 저장소는 Apache-2.0 | 우리 실행기와 대조 |
 | 공격 녹화 로그 | [splunk/attack_data](https://github.com/splunk/attack_data) | 커밋 `5950536` (2026-12-18) | Apache-2.0 | 변형·다른 녹화본 평가 |
+| 공격 기법 설명 | [mitre-attack/attack-stix-data](https://github.com/mitre-attack/attack-stix-data) | Enterprise ATT&CK 20.2, 커밋 `1a83e72` (2026-12-27 확인) | ATT&CK 이용 약관 (© The MITRE Corporation) | 수정안을 쓸 때 찾아보는 자료 |
+| 모델 파일 | Hugging Face의 [Qwen3-14B-GGUF](https://huggingface.co/Qwen/Qwen3-14B-GGUF), [phi-4-gguf](https://huggingface.co/microsoft/phi-4-gguf) | 판과 sha256은 [`models.yml`](../src/sigma_repair_agent/llm/models.yml) (2026-12-27 확인) | Apache-2.0, MIT | 수정안을 쓰는 LLM |
+| 모델 서버 | [ollama/ollama](https://github.com/ollama/ollama) | 릴리스 v0.40.26 | MIT | 모델 파일을 돌리는 로컬 서버 |
 | 명령줄 변형 목록 | [wietze/ArgFuscator.net](https://github.com/wietze/ArgFuscator.net) | 커밋 `aeca415` (2026-02-19) | GPL-3.0 | 변형이 실제로 가능하다는 근거. 받아서 읽기만 한다 |
 | 공개 공격 시험 명령 | [redcanaryco/atomic-red-team](https://github.com/redcanaryco/atomic-red-team) | 커밋 `a0e3f9b` (2026-11-06) | MIT | 옵션 순서 변형의 근거. 명령의 글자만 읽는다 |
 

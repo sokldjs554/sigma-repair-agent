@@ -17,16 +17,87 @@ from sigma_repair_agent.scoring import score
 RUNS = ROOT / "reports" / "runs"
 DOC = ROOT / "docs" / "repair.md"
 BEGIN, END = "<!-- runs:begin -->", "<!-- runs:end -->"
-METHODS = {"rule_based": "규칙 기반"}
+METHODS = {"rule_based": "규칙 기반", "plain_rag": "일반 RAG"}
 STEPS = {"exact": "놓친 이벤트를 그대로 더함", **{k: f"{v} 규칙" for k, v in LABELS.items()}}
 
 
 def _load(split: str) -> dict[tuple[str, tuple[str, ...]], dict]:
+    """(방식 이름, 숨긴 종류) → 실행 결과. 방식 이름에는 모델이 들어간다."""
     runs = {}
     for path in sorted(RUNS.glob(f"*.{split}.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
-        runs[(report["method"], tuple(report["withheld"]))] = report
+        label = METHODS[report["method"]]
+        if "model" in report:
+            label += f" ({report['model']['name']})"
+        runs[(label, tuple(report["withheld"]))] = report
     return runs
+
+
+def _ending(rnd: dict) -> str:
+    """처음에 놓친 회차가 어떻게 끝났는지."""
+    if rnd["adopted"]:
+        caught = bool(rnd["scoring_hits"]) and all(rnd["scoring_hits"])
+        return "채택, 채점 로그를 전부 잡음" if caught else "채택, 채점 로그는 놓침"
+    if not rnd["attempts"]:
+        return "수정안을 내지 못함"
+    last = rnd["attempts"][-1]
+    if last["problems"]:
+        wrong_shape = last["problems"][0].startswith("출력이 정해진 형식이 아니다")
+        return "답이 정해진 형식이 아님" if wrong_shape else "실행 전 검사에서 걸림"
+    return {"hold": "보류 (오탐이 늘어남)", "reject": "기각"}[last["verdict"]]
+
+
+ENDINGS = (
+    "채택, 채점 로그를 전부 잡음",
+    "채택, 채점 로그는 놓침",
+    "보류 (오탐이 늘어남)",
+    "기각",
+    "실행 전 검사에서 걸림",
+    "답이 정해진 형식이 아님",
+    "수정안을 내지 못함",
+)
+
+
+def endings(split: str, runs: dict) -> list[str]:
+    lines = [
+        f"**{SPLITS[split]}, 처음에 놓친 회차가 어떻게 끝났는가 (모든 종류를 알려 준 실행)**",
+        "",
+        "| 방식 | 놓친 회차 | " + " | ".join(ENDINGS) + " |",
+        "|---|---|" + "---|" * len(ENDINGS),
+    ]
+    for (method, withheld), report in runs.items():
+        if withheld:
+            continue
+        count: Counter[str] = Counter(
+            _ending(rnd)
+            for item in report["items"].values()
+            for rnd in item["rounds"]
+            if not rnd["first_hit"]
+        )
+        cells = " | ".join(str(count[name]) for name in ENDINGS)
+        lines.append(f"| {method} | {sum(count.values())} | {cells} |")
+    return lines
+
+
+def usage(split: str, runs: dict) -> list[str]:
+    """LLM을 쓴 실행의 호출 수와 시간."""
+    rows = [(k, r) for k, r in runs.items() if "llm" in r and not k[1]]
+    if not rows:
+        return []
+    lines = [
+        f"**{SPLITS[split]}, 모델 사용량 (모든 종류를 알려 준 실행)**",
+        "",
+        "| 방식 | 호출 | 걸린 시간 합계 | 호출당 평균 | 입력 토큰 | 출력 토큰 |",
+        "|---|---|---|---|---|---|",
+    ]
+    for (method, _), report in rows:
+        llm = report["llm"]
+        mean = f"{llm['seconds'] / llm['calls']:.1f}초" if llm["calls"] else "해당 없음"
+        lines.append(
+            f"| {method} | {llm['calls']} | {llm['seconds']:.0f}초 | {mean} |"
+            f" {llm['prompt_tokens']} | {llm['completion_tokens']} |"
+        )
+    return lines
 
 
 def _pairs(report: dict, levels: set[str]) -> str:
@@ -56,7 +127,7 @@ def summary(split: str, runs: dict, evalset, variants: dict, benign: dict) -> li
             continue
         card = score(outcomes_of_run(report))
         lines.append(
-            f"| {METHODS[method]} | {_rate(card.first_detection)} |"
+            f"| {method} | {_rate(card.first_detection)} |"
             f" {_rate(card.after_fix_detection)} | {_rate(card.regression)} | {card.benign_added} |"
             f" {_pairs(report, {'same', 'parent'})} | {_pairs(report, {'other'})} |"
         )
@@ -85,7 +156,7 @@ def rotation(split: str, runs: dict, evalset) -> list[str]:  # type: ignore[no-u
                 note = "알려 줄 규칙이 없다" if count else "놓친 회차가 없다"
                 with_rule = _rate(score(outcomes_of_run(told, rounds=missed)).after_fix_detection)
                 lines.append(
-                    f"| {METHODS[method]} | {LABELS[kind]} | {count} |"
+                    f"| {method} | {LABELS[kind]} | {count} |"
                     f" {with_rule if count else '해당 없음'} | {note} |"
                 )
                 continue
@@ -96,21 +167,19 @@ def rotation(split: str, runs: dict, evalset) -> list[str]:  # type: ignore[no-u
                 _rate(score(outcomes_of_run(run, rounds=missed)).after_fix_detection)
                 for run in (told, hidden)
             ]
-            lines.append(
-                f"| {METHODS[method]} | {LABELS[kind]} | {count} | {cells[0]} | {cells[1]} |"
-            )
+            lines.append(f"| {method} | {LABELS[kind]} | {count} | {cells[0]} | {cells[1]} |")
     return lines
 
 
 def adopted(split: str, runs: dict) -> list[str]:
     lines = [
-        f"**{SPLITS[split]}, 놓친 회차에서 무엇이 채택됐는가 (모든 종류를 알려 준 실행)**",
+        f"**{SPLITS[split]}, 규칙 기반에서 무엇이 채택됐는가 (모든 종류를 알려 준 실행)**",
         "",
         "| 방식 | 채택된 수정 | 회차 | 그중 채점 로그를 전부 잡은 회차 |",
         "|---|---|---|---|",
     ]
     for (method, withheld), report in runs.items():
-        if withheld:
+        if withheld or report["method"] != "rule_based":
             continue
         total: Counter[str] = Counter()
         good: Counter[str] = Counter()
@@ -123,7 +192,7 @@ def adopted(split: str, runs: dict) -> list[str]:
                 total[label] += 1
                 good[label] += bool(rnd["scoring_hits"]) and all(rnd["scoring_hits"])
         for label, count in total.most_common():
-            lines.append(f"| {METHODS[method]} | {label} | {count} | {good[label]} |")
+            lines.append(f"| {method} | {label} | {count} | {good[label]} |")
     return lines
 
 
@@ -142,9 +211,12 @@ def render() -> str:
         for block in (
             summary(split, runs, evalset, variants, benign),
             rotation(split, runs, evalset),
+            endings(split, runs),
             adopted(split, runs),
+            usage(split, runs),
         ):
-            body += [*block, ""]
+            if block:
+                body += [*block, ""]
     head = f"평가셋 해시 `{variants['evalset_sha256'][:12]}`. 괄호 안은 (센 것/전체, 95% 구간)이다."
     return "\n".join([head, "", *body]).rstrip() + "\n"
 

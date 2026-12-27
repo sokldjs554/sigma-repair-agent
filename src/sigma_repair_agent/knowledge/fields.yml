@@ -1,0 +1,19 @@
+# 프로세스 생성 이벤트의 필드 사전. Claude가 썼다.
+# 필드가 무엇인지만 적는다. 어떤 변형에 어떻게 쓰라는 말은 여기 두지 않는다(notes.yml에 둔다).
+fields:
+  Image: Full path of the executable file that was started.
+  OriginalFileName: File name stored in the version information of the executable file itself.
+  CommandLine: The command line the process was started with, exactly as it was passed.
+  CurrentDirectory: Working directory of the process.
+  ParentImage: Full path of the executable file of the parent process.
+  ParentCommandLine: Command line of the parent process.
+  User: Account the process runs as.
+  IntegrityLevel: Integrity level of the process (Low, Medium, High, System).
+  Description: Description text stored in the version information of the executable file.
+  Product: Product name stored in the version information of the executable file.
+  Company: Company name stored in the version information of the executable file.
+  FileVersion: Version stored in the version information of the executable file.
+  Hashes: Hashes of the executable file, as NAME=value pairs separated by commas.
+  LogonId: Identifier of the logon session the process belongs to.
+  ProcessId: Process identifier.
+  ParentProcessId: Process identifier of the parent process.

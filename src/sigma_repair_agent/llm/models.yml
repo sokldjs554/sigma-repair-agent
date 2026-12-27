@@ -1,0 +1,40 @@
+# 평가에 쓰는 모델. 누구나 받을 수 있는 공개 모델 파일만 적는다.
+# 파일은 출처의 고정된 판에서 받아 sha256을 확인한 뒤 모델 서버에 등록한다(scripts/get_model.py).
+# `served`는 그렇게 등록한 이름이다.
+verified_on: "2026-12-27"
+
+models:
+  qwen3-14b:
+    served: qwen3-14b-q4km
+    source: https://huggingface.co/Qwen/Qwen3-14B-GGUF
+    revision: 530227a7d994db8eca5ab5ced2fb692b614357fd
+    file: Qwen3-14B-Q4_K_M.gguf
+    sha256: 500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0
+    size: 9001752960
+    license: Apache-2.0
+    max_tokens: 2000
+    # 답하기 전에 길게 생각하는 기능을 끈다. 켜면 한 번에 몇 배의 시간이 든다.
+    extra: {reasoning_effort: none}
+
+  phi-4:
+    served: phi-4-q4ks
+    source: https://huggingface.co/microsoft/phi-4-gguf
+    revision: 6edc2ef6664b739a8e11e62f2672ff6afe0c15ac
+    file: phi-4-Q4_K_S.gguf
+    sha256: 8a8189132ef70cd737e136d38b706e8cb832f9cdf3c744547694769e9313550e
+    size: 8440762560
+    license: MIT
+    max_tokens: 2000
+
+  # 코드가 도는지 보는 용도의 작은 모델. 평가 결과로 쓰지 않는다.
+  qwen3-4b:
+    served: qwen3-4b-q4km
+    evaluation: false
+    source: https://huggingface.co/Qwen/Qwen3-4B-GGUF
+    revision: bc640142c66e1fdd12af0bd68f40445458f3869b
+    file: Qwen3-4B-Q4_K_M.gguf
+    sha256: 7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5
+    size: 2497280256
+    license: Apache-2.0
+    max_tokens: 2000
+    extra: {reasoning_effort: none}
