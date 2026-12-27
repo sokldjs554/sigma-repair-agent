@@ -29,6 +29,11 @@ export OLLAMA_HOST=127.0.0.1:$PORT OLLAMA_MODELS=$CACHE/ollama-models
 export OLLAMA_CONTEXT_LENGTH=16384 OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=24h
 STORES="win7=$CACHE/stores/win7.sqlite win10=$CACHE/stores/win10.sqlite"
 
+# 노트북 이미지의 파이썬을 쓰지 않고 uv가 따로 받는 파이썬을 쓴다. Kaggle 이미지는 파이썬이
+# 뜰 때마다 자기 설정 파일을 읽는데, 그 파일이 우리 환경에 없는 모듈(wrapt)을 찾아서
+# 명령마다 "No module named 'wrapt'"라는 줄이 찍힌다. 따로 받은 파이썬은 그 파일을 읽지 않는다.
+export UV_PYTHON_PREFERENCE=only-managed UV_PYTHON=3.13
+
 step() { echo; echo "=== $* ($(date -u +%H:%M:%S) UTC)"; }
 
 step "1/5 의존성"
