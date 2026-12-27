@@ -61,8 +61,10 @@ for model in $MODELS; do
   # 모델을 올려 보고, GPU에 올라갔는지 확인한다. CPU로 몇 시간씩 도는 일을 막는다.
   curl -sf "http://$OLLAMA_HOST/api/generate" -d "{\"model\": \"$served\", \"prompt\": \"hi\", \"stream\": false, \"options\": {\"num_predict\": 1}}" >/dev/null
   "$OLLAMA" ps | tee "reports/kaggle/$model.ps.txt"
-  if [ "$ALLOW_CPU" != 1 ] && ! "$OLLAMA" ps | grep -q "GPU"; then
-    echo "모델이 GPU에 올라가지 않았다. 노트북 설정에서 Accelerator를 GPU로 바꾼 뒤 다시 돌린다."; exit 1
+  if [ "$ALLOW_CPU" != 1 ] && ! "$OLLAMA" ps | grep -q "100% GPU"; then
+    echo "모델이 전부 GPU에 올라가지 않았다. 노트북 설정의 Accelerator가 GPU T4 x2인지 확인한다."
+    echo "설정이 맞는데도 이 메시지가 나오면 위의 표(PROCESSOR 칸)를 그대로 알려 준다."
+    exit 1
   fi
   for kind in $CONDITIONS; do
     withhold=(); [ "$kind" = "-" ] || withhold=(--withhold "$kind")
