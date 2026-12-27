@@ -4,12 +4,15 @@
 #   bash scripts/kaggle_run.sh
 #
 # 하는 일: 의존성 설치 → 평가 자료 준비 → 모델 서버 설치와 실행 → 모델마다 (받기 → 실행 → 지우기)
-# → 응답 파일을 zip으로 묶기. 중간에 끊겨도 다시 돌리면 이미 받은 응답은 다시 묻지 않는다.
+# → 응답 파일을 zip으로 묶기. 조건 하나가 끝날 때마다 zip을 다시 묶으므로, 중간에 멈춰도
+# 그때까지의 결과는 받을 수 있다. 결과 폴더가 남아 있으면 다시 돌릴 때 끝난 조건은 건너뛰고,
+# 하다 만 조건은 이미 받은 응답을 다시 묻지 않고 이어서 한다.
 #
 # 바꿀 수 있는 값(환경 변수):
 #   MODELS      돌릴 모델들                      (기본: "qwen3-14b phi-4")
 #   CONDITIONS  숨길 변형 종류들. "-"는 숨기지 않음 (기본: "- rename relocate option_char quote_insert")
 #   OUT         결과 zip을 둘 폴더                (기본: /kaggle/working, 없으면 현재 폴더)
+#   STATE       이어서 하는 데 쓰는 것을 둘 폴더   (기본: $OUT/sigma-repair-state)
 #   ALLOW_CPU   1이면 GPU가 없어도 돈다(동작 확인용)
 #   FIRST       앞의 N문항만 돈다(동작 확인용 모델에서만 된다)
 set -euo pipefail
@@ -58,9 +61,64 @@ fi
 curl -sf "http://$OLLAMA_HOST/api/version" || { echo "모델 서버가 뜨지 않았다"; tail -20 "$CACHE/ollama-serve.log"; exit 1; }
 echo
 
+# 끊겨도 남겨 둘 것(받은 응답, 끝난 조건의 결과)을 결과 폴더 아래에 둔다. 다시 돌리면 거기서
+# 이어서 한다. 코드가 바뀌면 예전 응답을 섞어 쓰지 않도록 커밋별로 따로 둔다.
+STATE=${STATE:-$OUT/sigma-repair-state}/$(git rev-parse --short HEAD 2>/dev/null || echo nogit)
+mkdir -p "$STATE/runs" "$STATE/reports/llm" "$STATE/reports/runs" reports/llm reports/runs reports/kaggle
+[ -e "$CACHE/runs" ] || ln -s "$STATE/runs" "$CACHE/runs"
+cp -n "$STATE"/reports/llm/*.jsonl reports/llm/ 2>/dev/null || true
+cp -n "$STATE"/reports/runs/*.json reports/runs/ 2>/dev/null || true
+
+run_name() { if [ "$2" = "-" ]; then echo "plain_rag.$1"; else echo "plain_rag.$1-$2"; fi; }
+
+finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
+  local name=$1 other=$CACHE/runs/not-for-evaluation
+  { [ -f "reports/llm/$name.$SPLIT.jsonl" ] && [ -f "reports/runs/$name.$SPLIT.json" ]; } ||
+    { [ -f "$other/$name.$SPLIT.jsonl" ] && [ -f "$other/$name.$SPLIT.json" ]; }
+}
+
+pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝날 때마다 다시 묶는다
+  cp reports/runs/plain_rag.*."$SPLIT".json reports/kaggle/ 2>/dev/null || true
+  # 동작 확인용 모델의 결과는 보고서 폴더 밖에 있다. 확인할 수 있게 함께 묶는다.
+  cp "$CACHE"/runs/not-for-evaluation/* reports/kaggle/ 2>/dev/null || true
+  {
+    echo "commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
+    echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "ollama: $("$OLLAMA" --version 2>&1 | tail -1)"
+    echo "models: $MODELS"
+    echo "conditions: $CONDITIONS"
+    echo "context_length: $OLLAMA_CONTEXT_LENGTH"
+    echo "finished: $*"
+    echo "--- gpu"
+    nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null || echo "no nvidia-smi"
+  } > reports/kaggle/run-info.txt
+  python3 - "$OUT/sigma-repair-kaggle-output.zip" <<'PY'
+import os, sys, zipfile
+from pathlib import Path
+partial = sys.argv[1] + ".part"
+with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as out:
+    for folder in ("reports/llm", "reports/kaggle"):
+        for path in sorted(Path(folder).glob("*")):
+            if path.is_file():
+                out.write(path, str(path))
+os.replace(partial, sys.argv[1])
+PY
+}
+
 step "4/5 실행"
-mkdir -p reports/kaggle
+mkdir -p "$OUT"
+DONE=""
 for model in $MODELS; do
+  todo=""
+  for kind in $CONDITIONS; do
+    if finished "$(run_name "$model" "$kind")"; then
+      echo "--- $model, 숨긴 종류: $kind: 이미 끝났다. 건너뛴다"
+      DONE="$DONE $(run_name "$model" "$kind")"
+    else
+      todo="$todo $kind"
+    fi
+  done
+  [ -n "$todo" ] || continue
   served=$(uv run python -c "from sigma_repair_agent.llm.models import load_profiles as p; print(p()['$model'].served)")
   uv run python scripts/get_model.py "$model" --ollama "$OLLAMA" --discard-file
   # 모델을 올려 보고, GPU에 올라갔는지 확인한다. CPU로 몇 시간씩 도는 일을 막는다.
@@ -71,42 +129,25 @@ for model in $MODELS; do
     echo "설정이 맞는데도 이 메시지가 나오면 위의 표(PROCESSOR 칸)를 그대로 알려 준다."
     exit 1
   fi
-  for kind in $CONDITIONS; do
+  for kind in $todo; do
     withhold=(); [ "$kind" = "-" ] || withhold=(--withhold "$kind")
+    name=$(run_name "$model" "$kind")
     echo "--- $model, 숨긴 종류: $kind"
     uv run python scripts/run_method.py --method plain_rag --model "$model" \
       --llm-url "http://$OLLAMA_HOST/v1" --split "$SPLIT" --jobs 1 --benign $STORES \
       "${withhold[@]}" ${FIRST:+--first "$FIRST"}
+    cp "reports/llm/$name.$SPLIT.jsonl" "$STATE/reports/llm/" 2>/dev/null || true
+    cp "reports/runs/$name.$SPLIT.json" "$STATE/reports/runs/" 2>/dev/null || true
+    DONE="$DONE $name"
+    pack $DONE
+    echo "    여기까지의 결과: $OUT/sigma-repair-kaggle-output.zip"
   done
   "$OLLAMA" rm "$served" >/dev/null
 done
 
 step "5/5 결과 묶기"
-cp reports/runs/plain_rag.*."$SPLIT".json reports/kaggle/ 2>/dev/null || true
-# 동작 확인용 모델의 결과는 보고서 폴더 밖에 있다. 확인할 수 있게 함께 묶는다.
-cp "$CACHE"/runs/not-for-evaluation/* reports/kaggle/ 2>/dev/null || true
-{
-  echo "commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
-  echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  echo "ollama: $("$OLLAMA" --version 2>&1 | tail -1)"
-  echo "models: $MODELS"
-  echo "conditions: $CONDITIONS"
-  echo "context_length: $OLLAMA_CONTEXT_LENGTH"
-  echo "--- gpu"
-  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null || echo "no nvidia-smi"
-} > reports/kaggle/run-info.txt
-mkdir -p "$OUT"
-rm -f "$OUT/sigma-repair-kaggle-output.zip"
-python - "$OUT/sigma-repair-kaggle-output.zip" <<'PY'
-import sys, zipfile
-from pathlib import Path
-with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as out:
-    for folder in ("reports/llm", "reports/kaggle"):
-        for path in sorted(Path(folder).glob("*")):
-            if path.is_file():
-                out.write(path, str(path))
-    print("\n".join(out.namelist()))
-PY
+pack $DONE
+python3 -c "import sys, zipfile; print('\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))" "$OUT/sigma-repair-kaggle-output.zip"
 [ "$STARTED" = 0 ] || kill "$STARTED" 2>/dev/null || true
 echo
 echo "끝. 결과 파일: $OUT/sigma-repair-kaggle-output.zip"
