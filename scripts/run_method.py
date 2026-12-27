@@ -168,6 +168,7 @@ def main() -> int:
     parser.add_argument("--files", type=Path, default=DEFAULT_FILES)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--check", action="store_true", help="커밋된 결과와 다르면 실패한다")
+    parser.add_argument("--first", type=int, help="앞의 N문항만 돈다. 동작 확인용 모델에서만 된다")
     args = parser.parse_args()
     if args.split == "eval" and not args.final:
         print("시험용은 --final을 붙여야 돈다", file=sys.stderr)
@@ -190,6 +191,9 @@ def main() -> int:
         if not load_profiles()[args.model].evaluation:
             # 동작 확인용 모델의 결과는 보고서 폴더에 두지 않는다.
             runs_dir = responses_dir = CACHE / "runs" / "not-for-evaluation"
+        elif args.first:
+            print("--first는 동작 확인용 모델에서만 쓴다. 평가는 문항 전부로 한다", file=sys.stderr)
+            return 2
         llm = {
             "model": args.model,
             "url": args.llm_url,
@@ -223,6 +227,11 @@ def main() -> int:
     name = f"{run_name(args.method, args.withhold, llm)}.{args.split}"
     out = CACHE / "runs" / name
     items: tuple[Item, ...] = evalset.split(args.split)
+    if args.first:
+        if llm is None:
+            print("--first는 동작 확인용 모델에서만 쓴다", file=sys.stderr)
+            return 2
+        items = items[: args.first]
     jobs = [
         (
             item,

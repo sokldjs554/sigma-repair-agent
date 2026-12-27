@@ -208,6 +208,8 @@ def test_the_base_instructions_say_nothing_about_a_particular_variant() -> None:
     ):
         assert word not in lowered, word
     assert "only the `detection` section can change" in lowered
+    # 예시의 자리 표시가 진짜 값처럼 보이면 모델이 그대로 베낀다.
+    assert "record_id: 0" not in SYSTEM and "record_id: RECORD_ID" in SYSTEM
 
 
 def test_withheld_material_never_reaches_the_prompt() -> None:

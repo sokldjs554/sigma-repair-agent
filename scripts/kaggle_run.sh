@@ -11,6 +11,7 @@
 #   CONDITIONS  숨길 변형 종류들. "-"는 숨기지 않음 (기본: "- rename relocate option_char quote_insert")
 #   OUT         결과 zip을 둘 폴더                (기본: /kaggle/working, 없으면 현재 폴더)
 #   ALLOW_CPU   1이면 GPU가 없어도 돈다(동작 확인용)
+#   FIRST       앞의 N문항만 돈다(동작 확인용 모델에서만 된다)
 set -euo pipefail
 
 MODELS=${MODELS:-"qwen3-14b phi-4"}
@@ -67,13 +68,16 @@ for model in $MODELS; do
     withhold=(); [ "$kind" = "-" ] || withhold=(--withhold "$kind")
     echo "--- $model, 숨긴 종류: $kind"
     uv run python scripts/run_method.py --method plain_rag --model "$model" \
-      --llm-url "http://$OLLAMA_HOST/v1" --split "$SPLIT" --jobs 1 --benign $STORES "${withhold[@]}"
+      --llm-url "http://$OLLAMA_HOST/v1" --split "$SPLIT" --jobs 1 --benign $STORES \
+      "${withhold[@]}" ${FIRST:+--first "$FIRST"}
   done
   "$OLLAMA" rm "$served" >/dev/null
 done
 
 step "5/5 결과 묶기"
 cp reports/runs/plain_rag.*."$SPLIT".json reports/kaggle/ 2>/dev/null || true
+# 동작 확인용 모델의 결과는 보고서 폴더 밖에 있다. 확인할 수 있게 함께 묶는다.
+cp "$CACHE"/runs/not-for-evaluation/* reports/kaggle/ 2>/dev/null || true
 {
   echo "commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
   echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"

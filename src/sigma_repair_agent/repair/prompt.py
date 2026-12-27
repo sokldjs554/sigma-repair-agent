@@ -59,7 +59,7 @@ Answer with one YAML document inside a ```yaml fence, and nothing else:
 ```yaml
 diagnosis: 'one or two sentences: why the rule missed the events, and what you changed'
 citations:
-  - record_id: 0
+  - record_id: RECORD_ID
     field: 'FieldName'
     value: 'text copied exactly from that field of that missed event'
 detection:
@@ -68,6 +68,7 @@ detection:
   condition: selection
 ```
 
+RECORD_ID is the number in the `<event record_id=...>` line of the missed event you cite. \
 Write every string in single quotes so that backslashes stay literal. Inside single quotes, \
 write a single quote as two single quotes.
 """
