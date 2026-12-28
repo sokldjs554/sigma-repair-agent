@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,15 @@ from sigma_repair_agent.llm.client import Recorded, Request, Response, load_resp
 from sigma_repair_agent.llm.models import ModelProfile
 from sigma_repair_agent.repair import prompt
 from sigma_repair_agent.repair.episode import prepare, run_item, target_events
-from sigma_repair_agent.repair.plain_rag import PlainRagFixer
-from sigma_repair_agent.repair.prompt import SYSTEM, build_messages, parse_answer, retrieve
+from sigma_repair_agent.repair.plain_rag import PlainRagFixer, method_name
+from sigma_repair_agent.repair.prompt import (
+    CURRENT_PROMPT,
+    PROMPTS,
+    SYSTEM,
+    build_messages,
+    parse_answer,
+    retrieve,
+)
 from sigma_repair_agent.repair.proposal import (
     REPAIR_FIELDS,
     Attempt,
@@ -195,8 +203,10 @@ def test_the_fixer_is_shown_only_fields_that_describe_the_behaviour(tmp_path: Pa
 # --- 지시문 -----------------------------------------------------------------------------------
 
 
-def test_the_base_instructions_say_nothing_about_a_particular_variant() -> None:
-    lowered = SYSTEM.lower()
+@pytest.mark.parametrize("version", sorted(PROMPTS))
+def test_the_base_instructions_say_nothing_about_a_particular_variant(version: int) -> None:
+    text = PROMPTS[version]
+    lowered = text.lower()
     for word in (
         "originalfilename",
         "windash",
@@ -209,7 +219,37 @@ def test_the_base_instructions_say_nothing_about_a_particular_variant() -> None:
         assert word not in lowered, word
     assert "only the `detection` section can change" in lowered
     # 예시의 자리 표시가 진짜 값처럼 보이면 모델이 그대로 베낀다.
-    assert "record_id: 0" not in SYSTEM and "record_id: RECORD_ID" in SYSTEM
+    assert "record_id: 0" not in text and "record_id: RECORD_ID" in text
+
+
+def test_an_instruction_version_is_never_edited_in_place() -> None:
+    """저장된 응답은 지시문의 글자에 묶여 있다. 고치려면 새 판을 만든다."""
+    digests = {v: hashlib.sha256(t.encode("utf-8")).hexdigest()[:16] for v, t in PROMPTS.items()}
+    assert digests == {1: "ca2d743ad40f2891", 2: "d3c97cd06f189b9d"}
+    assert SYSTEM == PROMPTS[CURRENT_PROMPT] and CURRENT_PROMPT == max(PROMPTS)
+
+
+def test_the_answer_example_of_the_current_version_is_a_rule_the_checker_can_read() -> None:
+    """1판의 예시는 선택 조건을 `selection` 한 겹 밑에 둔 것처럼 읽혀, 모델이 한 겹 더 감쌌다."""
+    example = SYSTEM.split("```yaml\n")[1].split("```")[0].replace("RECORD_ID", "1")
+    detection = yaml.safe_load(example)["detection"]
+    names = [name for name in detection if name != "condition"]
+    assert len(names) == 2 and "selection" not in names
+    assert all(name in detection["condition"] for name in names)
+    assert all(isinstance(detection[name], dict) for name in names)
+    c = case(event("net user evil /add"))
+    proposal = parse_answer("```yaml\n" + example + "```", c)
+    assert not proposal.invalid
+
+
+def test_an_older_instruction_version_gets_its_own_run_name() -> None:
+    assert method_name("plain_rag", PROFILE, ["rename"]) == f"plain_rag.{PROFILE.name}-rename"
+    assert method_name("plain_rag", PROFILE, [], 1) == f"plain_rag-p1.{PROFILE.name}"
+    c = case(event("net user evil /add"))
+    context = retrieve(knowledge(), c)
+    assert build_messages(c, context, 1)[0].content == PROMPTS[1]
+    assert build_messages(c, context)[0].content == PROMPTS[CURRENT_PROMPT]
+    assert build_messages(c, context, 1)[1] == build_messages(c, context)[1]
 
 
 def test_withheld_material_never_reaches_the_prompt() -> None:

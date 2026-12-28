@@ -39,6 +39,8 @@ def main() -> int:
         ]
         if report.get("recordings_measured"):
             command += ["--recordings", str(CACHE / "recordings" / "process.sqlite")]
+        if "prompt_version" in report:
+            command += ["--prompt", str(report["prompt_version"])]
         if report["withheld"]:
             command += ["--withhold", *report["withheld"]]
         print(f"--- {path.name}", flush=True)

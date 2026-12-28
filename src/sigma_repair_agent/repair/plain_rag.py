@@ -12,6 +12,7 @@ from sigma_repair_agent.knowledge.store import Knowledge
 from sigma_repair_agent.llm.client import ChatClient, Request
 from sigma_repair_agent.llm.models import ModelProfile
 from sigma_repair_agent.repair.prompt import (
+    CURRENT_PROMPT,
     PROMPT_CHARS,
     build_messages,
     parse_answer,
@@ -21,8 +22,13 @@ from sigma_repair_agent.repair.prompt import (
 from sigma_repair_agent.repair.proposal import Attempt, Case, Proposal
 
 
-def method_name(method: str, profile: ModelProfile, withheld: Iterable[str]) -> str:
-    return f"{method}.{profile.name}" + "".join(f"-{kind}" for kind in sorted(withheld))
+def method_name(
+    method: str, profile: ModelProfile, withheld: Iterable[str], prompt: int = CURRENT_PROMPT
+) -> str:
+    """실행의 이름. 지금 판이 아닌 지시문으로 돌린 실행은 이름에 판을 붙인다."""
+    version = "" if prompt == CURRENT_PROMPT else f"-p{prompt}"
+    kinds = "".join(f"-{kind}" for kind in sorted(withheld))
+    return f"{method}{version}.{profile.name}{kinds}"
 
 
 class PlainRagFixer:
@@ -32,9 +38,11 @@ class PlainRagFixer:
         profile: ModelProfile,
         knowledge: Knowledge,
         withheld: Iterable[str] = (),
+        prompt: int = CURRENT_PROMPT,
     ) -> None:
         self.withheld = frozenset(withheld)
-        self.name = method_name("plain_rag", profile, self.withheld)
+        self.prompt = prompt
+        self.name = method_name("plain_rag", profile, self.withheld, prompt)
         self._client, self._profile = client, profile
         self._knowledge = knowledge.without(self.withheld)
 
@@ -43,7 +51,7 @@ class PlainRagFixer:
         note = (("rule_id", str(rule.get("id", ""))), ("rule_author", str(rule.get("author", ""))))
         return Request(
             model=self._profile.served,
-            messages=build_messages(case, retrieve(self._knowledge, case)),
+            messages=build_messages(case, retrieve(self._knowledge, case), self.prompt),
             max_tokens=self._profile.max_tokens,
             extra=self._profile.extra,
             note=note,

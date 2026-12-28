@@ -44,6 +44,7 @@ from sigma_repair_agent.llm.models import load_profiles
 from sigma_repair_agent.logs.store import read_meta
 from sigma_repair_agent.repair.episode import ItemRun, prepare, run_item
 from sigma_repair_agent.repair.plain_rag import PlainRagFixer, method_name
+from sigma_repair_agent.repair.prompt import CURRENT_PROMPT, PROMPTS
 from sigma_repair_agent.repair.proposal import Fixer
 from sigma_repair_agent.repair.rule_based import RuleBasedFixer
 from sigma_repair_agent.scoring import score
@@ -69,7 +70,7 @@ def knowledge(sigma: str, attack: str) -> Knowledge:
 def run_name(method: str, withheld: list[str], llm: dict | None) -> str:
     if llm is None:
         return RuleBasedFixer(withheld).name
-    return method_name(method, load_profiles()[llm["model"]], withheld)
+    return method_name(method, load_profiles()[llm["model"]], withheld, llm["prompt"])
 
 
 def make_fixer(
@@ -84,7 +85,9 @@ def make_fixer(
         # 서버에 물을 때는 문항마다 따로 쌓는다. 여러 프로세스가 한 파일에 쓰지 않게 한다.
         fresh = Path(llm["work"]) / f"{item_id}.jsonl" if server else None
         client = Recorded(server, fresh, known=load_responses([Path(llm["stored"])]))
-        fixer = PlainRagFixer(client, profile, knowledge(llm["sigma"], llm["attack"]), withheld)
+        fixer = PlainRagFixer(
+            client, profile, knowledge(llm["sigma"], llm["attack"]), withheld, llm["prompt"]
+        )
         return fixer, client
     raise SystemExit(f"unknown method: {method}")
 
@@ -170,6 +173,13 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="커밋된 결과와 다르면 실패한다")
     parser.add_argument("--first", type=int, help="앞의 N문항만 돈다. 동작 확인용 모델에서만 된다")
     parser.add_argument(
+        "--prompt",
+        type=int,
+        default=CURRENT_PROMPT,
+        choices=sorted(PROMPTS),
+        help="지시문의 판. 예전 판으로 받은 응답을 재생할 때만 바꾼다",
+    )
+    parser.add_argument(
         "--work-dir",
         type=Path,
         default=CACHE / "runs",
@@ -193,7 +203,7 @@ def main() -> int:
         if args.model not in load_profiles():
             print(f"--model은 {sorted(load_profiles())} 가운데 하나여야 한다", file=sys.stderr)
             return 2
-        name = run_name(args.method, args.withhold, {"model": args.model})
+        name = run_name(args.method, args.withhold, {"model": args.model, "prompt": args.prompt})
         if not load_profiles()[args.model].evaluation:
             # 동작 확인용 모델의 결과는 보고서 폴더에 두지 않는다.
             runs_dir = responses_dir = CACHE / "runs" / "not-for-evaluation"
@@ -202,6 +212,7 @@ def main() -> int:
             return 2
         llm = {
             "model": args.model,
+            "prompt": args.prompt,
             "url": args.llm_url,
             "stored": str(responses_dir / f"{name}.{args.split}.jsonl"),
             "work": str(args.work_dir / f"{name}.{args.split}" / "responses"),
@@ -281,6 +292,7 @@ def main() -> int:
             "source": profile.source,
             "revision": profile.revision,
         }
+        report["prompt_version"] = args.prompt
         report["llm"] = {
             "calls": len(used),
             "seconds": round(sum(r["seconds"] for r in used), 1),

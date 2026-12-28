@@ -12,6 +12,11 @@ LLM을 쓰는 방식을 돌릴 때 모델이 한 답을 그대로 쌓아 둔 파
 | `seconds`, `prompt_tokens`, `completion_tokens` | 걸린 시간과 토큰 수 |
 | `text` | 모델의 답 전체. 고치지 않고 그대로 둔다 |
 
+## 파일 이름
+
+`방식.모델[-숨긴 종류].연습용또는시험용.jsonl`이다. 지금 판이 아닌 지시문으로 받은 응답은 방식 뒤에
+판을 붙인다(`plain_rag-p1.…`은 지시문 1판). 판에 관한 설명은 `docs/repair.md`에 있다.
+
 ## 저작권 표시
 
 `text`에는 [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma)의 룰을 고친 내용(룰의

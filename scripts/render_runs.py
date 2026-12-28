@@ -13,6 +13,7 @@ from render_baseline import BENIGN, LABELS, SPLITS, VARIANTS, _rate
 from sigma_repair_agent.evalset.model import ROOT, load
 from sigma_repair_agent.evalset.outcomes import human_rule_outcomes, outcomes_of_run
 from sigma_repair_agent.knowledge.store import note_docs
+from sigma_repair_agent.repair.prompt import CURRENT_PROMPT
 from sigma_repair_agent.scoring import score
 
 RUNS = ROOT / "reports" / "runs"
@@ -29,6 +30,9 @@ def _load(split: str) -> dict[tuple[str, tuple[str, ...]], dict]:
         report = json.loads(path.read_text(encoding="utf-8"))
         label = METHODS[report["method"]]
         if "model" in report:
+            version = report.get("prompt_version", CURRENT_PROMPT)
+            if version != CURRENT_PROMPT:
+                label += f", 지시문 {version}판"
             label += f" ({report['model']['name']})"
         runs[(label, tuple(report["withheld"]))] = report
     return runs
