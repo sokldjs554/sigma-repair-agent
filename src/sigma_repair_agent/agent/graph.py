@@ -340,11 +340,20 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
         if routing.route is Route.ADOPT and (last is None or last.verdict is not Verdict.ADOPT):
             # 채택은 판정(U1)이 채택일 때만 된다. 분기 함수가 무엇을 돌려주든 넘기지 않는다.
             raise RuntimeError("판정이 채택이 아닌 수정안을 채택으로 보내려 했다")
+        if routing.candidate is not None and not 0 <= routing.candidate < len(attempts):
+            raise RuntimeError("사람에게 보여 줄 수정안으로 없는 번호를 골랐다")
+        step: dict[str, Any] = {
+            "step": "route",
+            "route": routing.route.value,
+            "reason": routing.reason,
+        }
+        if routing.candidate is not None:
+            step["candidate"] = routing.candidate  # 사람에게 보여 줄 수정안의 번호(0부터)
         return {
             "route": routing.route.value,
             "reason": routing.reason,
             "candidate": routing.candidate,
-            "log": [{"step": "route", "route": routing.route.value, "reason": routing.reason}],
+            "log": [step],
         }
 
     def give_feedback(state: RoundState) -> dict[str, Any]:

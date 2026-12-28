@@ -71,6 +71,8 @@
 | 4 | 상태 그래프와 회차 풀이(`sigma_repair_agent.agent.graph`, `agent.solver`), 실행 결과를 돌려주는 글과 조건의 부분별 결과(`agent.feedback`, `agent.probe`) | Claude | 분기 함수 자리는 비워 뒀다(U4). 테스트는 정해 둔 순서대로 답하는 가짜 분기로 돌린다 |
 | 4 | 읽기 전용 도구의 틀과 도구 둘(`tools.base`, `tools.search_events`, `tools.test_detection`), MCP 서버(`tools.mcp_server`) | Claude | `field_values`는 자리만 있다(U5) |
 | 4 | LLM 연결 계층에 도구 호출 추가, 실행 스크립트 연결, `docs/agent.md` | Claude | 도구를 쓰지 않는 요청의 열쇠는 그대로라 저장한 응답을 그대로 쓴다 |
+| 4 | U4 분기 함수 구현과 그 기준(`agent/routing.py`의 `route`): 채택 판정이 아니면 상한까지 다시 쓰게 한다, 실행하지 못한 답과 같은 답도 한 번으로 센다, 보류로 끝날 때는 가장 나중의 보류 판정을 보여 준다 | 사용자 | 테스트 8개 통과. 일찍 멈출지는 5단계의 기록을 보고 정하기로 함 |
+| 4 | 사용자의 분기 함수로 그래프 전체를 도는 테스트(`tests/test_agent_routing.py`), 보류 때 보여 줄 수정안의 번호를 회차 기록에 남기는 것 | Claude | 모델만 가짜다 |
 | 4 | U4와 U5의 인터페이스, 성질 테스트, 과제 카드 (`agent/routing.py`, `tools/field_values.py`의 자료형, `tests/test_routing.py`, `tests/test_field_values.py`, `docs/tasks/U4.md`, `docs/tasks/U5.md`) | Claude | 테스트가 풀 수 있는 것인지는 Claude가 임시 구현으로 확인하고 그 구현은 버렸다. 저장소에 넣지 않았고 사용자에게 보이지 않았다 |
 
 ## 사용자 과제
@@ -80,7 +82,7 @@
 | U1 | 1 | 채택·보류·기각 기준 함수와 그 근거 | 사용자가 구현 완료 (커밋 `1d53833`, 힌트 없음) |
 | U2 | 2 | 채점 함수 (첫 탐지율, 수정 후 탐지율, 오탐, 회귀) | 사용자가 구현 완료 (커밋 `3efde58`, 힌트 없음) |
 | U3 | 3 | 오탐 사례 20건 검토 | 시작 전 (4단계 실행 뒤로 미룸) |
-| U4 | 4 | 분기 함수 (채택·재시도·보류) | 시작 전. 카드: [`docs/tasks/U4.md`](docs/tasks/U4.md) |
+| U4 | 4 | 분기 함수 (채택·재시도·보류) | 사용자가 구현 완료 (커밋 `c464dfe`, 힌트 없음) |
 | U5 | 4 | 읽기 전용 도구 한 개 (필드 값 세기) | 시작 전. 카드: [`docs/tasks/U5.md`](docs/tasks/U5.md) |
 | U6 | 5 | 암기 검사 함수와 평가 결과 해석 | 시작 전 |
 | - | 6 | 작업 화면 검수 | 시작 전 |
