@@ -1,0 +1,2 @@
+NAME                     ID              SIZE     PROCESSOR    CONTEXT    RUNNER      UNTIL             
+qwen3-14b-q4km:latest    3b239ee59cf4    11 GB    100% GPU     16384      llamacpp    24 hours from now    
