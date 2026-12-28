@@ -19,7 +19,33 @@ from sigma_repair_agent.scoring import score
 RUNS = ROOT / "reports" / "runs"
 DOC = ROOT / "docs" / "repair.md"
 BEGIN, END = "<!-- runs:begin -->", "<!-- runs:end -->"
-METHODS = {"rule_based": "규칙 기반", "plain_rag": "일반 RAG"}
+METHODS = {
+    "rule_based": "규칙 기반",
+    "plain_rag": "일반 RAG",
+    "agent": "에이전트",
+    "retry_blind": "결과를 알려 주지 않고 다시 묻기",
+}
+# 에이전트의 설정을 바꾼 실행은 방식 이름 뒤에 붙은 말로 구분한다.
+SUFFIXES = {
+    "outcome": "부분별 결과 없이",
+    "lookups": "조회 도구를 줌",
+    "nohistory": "앞 회차의 진단 없이",
+}
+
+
+def method_label(method: str) -> str:
+    for base, label in METHODS.items():
+        if method == base:
+            return label
+        if method.startswith(base + "_") and base in ("agent", "retry_blind"):
+            extra = []
+            for part in method[len(base) + 1 :].split("_"):
+                proposals = part[1:] if part.startswith("n") and part[1:].isdigit() else ""
+                extra.append(f"수정안 {proposals}번까지" if proposals else SUFFIXES[part])
+            return f"{label}, {', '.join(extra)}"
+    raise KeyError(method)
+
+
 STEPS = {"exact": "놓친 이벤트를 그대로 더함", **{k: f"{v} 규칙" for k, v in LABELS.items()}}
 
 
@@ -28,7 +54,7 @@ def _load(split: str) -> dict[tuple[str, tuple[str, ...]], dict]:
     runs = {}
     for path in sorted(RUNS.glob(f"*.{split}.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
-        label = METHODS[report["method"]]
+        label = method_label(report["method"])
         if "model" in report:
             version = report.get("prompt_version", CURRENT_PROMPT)
             if version != CURRENT_PROMPT:

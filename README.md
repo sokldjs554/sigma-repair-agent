@@ -4,7 +4,7 @@
 
 "자동 개선"은 수정안을 만들고 검증하는 데까지다. 운영 장비에 룰을 적용하지 않는다.
 
-> **현재 상태: 3단계 진행 중.** 룰 실행기, 변형 로그로 만든 고정된 평가셋, 사람이 쓴 룰의 기준 점수표, 비교 대상 두 가지(규칙으로 고치기, 자료를 찾아 LLM에 한 번 묻기)까지 있다([`docs/repair.md`](docs/repair.md)). LLM은 무료 GPU 노트북에서 돌리고 응답을 저장해 재생한다([`docs/kaggle.md`](docs/kaggle.md)). 룰을 고치는 에이전트와 화면은 아직 없다. 계획은 [`docs/roadmap.md`](docs/roadmap.md)에 있다.
+> **현재 상태: 4단계 진행 중.** 룰 실행기, 변형 로그로 만든 고정된 평가셋, 사람이 쓴 룰의 기준 점수표, 비교 대상 두 가지(규칙으로 고치기, 자료를 찾아 LLM에 한 번 묻기)의 결과까지 있다([`docs/repair.md`](docs/repair.md)). LLM은 무료 GPU 노트북에서 돌리고 응답을 저장해 재생한다([`docs/kaggle.md`](docs/kaggle.md)). 실행 결과를 돌려주고 다시 고치게 하는 에이전트는 틀과 테스트까지 있고, 평가에 쓰는 모델로는 아직 돌리지 않았다([`docs/agent.md`](docs/agent.md)). 화면은 아직 없다. 계획은 [`docs/roadmap.md`](docs/roadmap.md)에 있다.
 
 ## 지금 되는 것
 

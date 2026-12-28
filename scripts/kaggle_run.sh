@@ -9,6 +9,7 @@
 # 하다 만 조건은 이미 받은 응답을 다시 묻지 않고 이어서 한다.
 #
 # 바꿀 수 있는 값(환경 변수):
+#   METHODS     돌릴 방식들                      (기본: "plain_rag". 에이전트는 "agent retry_blind")
 #   MODELS      돌릴 모델들                      (기본: "qwen3-14b phi-4")
 #   CONDITIONS  숨길 변형 종류들. "-"는 숨기지 않음 (기본: "- rename relocate option_char quote_insert")
 #   OUT         결과 zip을 둘 폴더                (기본: /kaggle/working, 없으면 현재 폴더)
@@ -18,6 +19,7 @@
 #   FIRST       앞의 N문항만 돈다(동작 확인용 모델에서만 된다)
 set -euo pipefail
 
+METHODS=${METHODS:-"plain_rag"}
 MODELS=${MODELS:-"qwen3-14b phi-4"}
 CONDITIONS=${CONDITIONS:-"- rename relocate option_char quote_insert"}
 SPLIT=dev   # 시험용은 여기서 돌리지 않는다
@@ -80,7 +82,8 @@ cp -n "$STATE"/reports/llm/*.jsonl reports/llm/ 2>/dev/null || true
 cp -n "$STATE"/reports/runs/*.json reports/runs/ 2>/dev/null || true
 cp -n "$STATE"/not-for-evaluation/* "$OTHER"/ 2>/dev/null || true
 
-run_name() { if [ "$2" = "-" ]; then echo "plain_rag.$1"; else echo "plain_rag.$1-$2"; fi; }
+# 방식, 모델, 숨긴 종류 → 실행 이름. run_method.py가 붙이는 이름과 같아야 한다.
+run_name() { if [ "$3" = "-" ]; then echo "$1.$2"; else echo "$1.$2-$3"; fi; }
 
 finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
   local name=$1
@@ -91,7 +94,7 @@ finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
 pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝날 때마다 다시 묶는다
   # 여기서 만든 보고서만 옮긴다. 저장소에 이미 올라와 있는 조건의 것은 건드리지 않는다.
   local report
-  for report in reports/runs/plain_rag.*."$SPLIT".json; do
+  for report in reports/runs/*.*."$SPLIT".json; do
     [ -f "$report" ] || continue
     git ls-files --error-unmatch "$report" >/dev/null 2>&1 || cp "$report" reports/kaggle/
   done
@@ -102,6 +105,7 @@ pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝�
     echo "code: $CODE"
     echo "date_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "ollama: $("$OLLAMA" --version 2>&1 | tail -1)"
+    echo "methods: $METHODS"
     echo "models: $MODELS"
     echo "conditions: $CONDITIONS"
     echo "context_length: $OLLAMA_CONTEXT_LENGTH"
@@ -126,14 +130,16 @@ step "4/5 실행"
 mkdir -p "$OUT"
 DONE=""
 for model in $MODELS; do
-  todo=""
-  for kind in $CONDITIONS; do
-    if finished "$(run_name "$model" "$kind")"; then
-      echo "--- $model, 숨긴 종류: $kind: 이미 끝났다. 건너뛴다"
-      DONE="$DONE $(run_name "$model" "$kind")"
-    else
-      todo="$todo $kind"
-    fi
+  todo=""   # 아직 돌리지 않은 "방식:숨긴 종류"들
+  for method in $METHODS; do
+    for kind in $CONDITIONS; do
+      if finished "$(run_name "$method" "$model" "$kind")"; then
+        echo "--- $method, $model, 숨긴 종류: $kind: 이미 끝났다. 건너뛴다"
+        DONE="$DONE $(run_name "$method" "$model" "$kind")"
+      else
+        todo="$todo $method:$kind"
+      fi
+    done
   done
   [ -n "$todo" ] || continue
   served=$(uv run python -c "from sigma_repair_agent.llm.models import load_profiles as p; print(p()['$model'].served)")
@@ -146,11 +152,12 @@ for model in $MODELS; do
     echo "설정이 맞는데도 이 메시지가 나오면 위의 표(PROCESSOR 칸)를 그대로 알려 준다."
     exit 1
   fi
-  for kind in $todo; do
+  for pair in $todo; do
+    method=${pair%%:*}; kind=${pair#*:}
     withhold=(); [ "$kind" = "-" ] || withhold=(--withhold "$kind")
-    name=$(run_name "$model" "$kind")
-    echo "--- $model, 숨긴 종류: $kind"
-    uv run python scripts/run_method.py --method plain_rag --model "$model" \
+    name=$(run_name "$method" "$model" "$kind")
+    echo "--- $method, $model, 숨긴 종류: $kind"
+    uv run python scripts/run_method.py --method "$method" --model "$model" \
       --llm-url "http://$OLLAMA_HOST/v1" --split "$SPLIT" --jobs 1 --benign $STORES \
       --work-dir "$STATE/work" "${withhold[@]}" ${FIRST:+--first "$FIRST"}
     cp "reports/llm/$name.$SPLIT.jsonl" "$STATE/reports/llm/" 2>/dev/null || true

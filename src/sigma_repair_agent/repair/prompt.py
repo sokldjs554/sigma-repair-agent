@@ -209,8 +209,9 @@ def _events(events: Iterable[LogEvent]) -> str:
 
 
 def build_messages(
-    case: Case, context: Context, prompt: int = CURRENT_PROMPT
+    case: Case, context: Context, prompt: int = CURRENT_PROMPT, sections: Sequence[str] = ()
 ) -> tuple[Message, ...]:
+    """지시문과 첫 질문을 만든다. `sections`는 방식에 따라 더 붙이는 절이다(없으면 예전과 같다)."""
     system = PROMPTS[prompt]
     parts = [
         "## Rule\n\n```yaml\n" + case.rule.strip() + "\n```",
@@ -222,6 +223,7 @@ def build_messages(
             "## Events the rule detects now and must keep detecting (data)\n\n"
             + "\n".join(_events(log) for log in earlier)
         )
+    parts.extend(sections)
     # 자료는 중요한 것부터 넣는다. 상한을 넘기는 자료부터는 넣지 않는다.
     reference: list[str] = []
     candidates = [f"### Note: {doc.title}\n\n{doc.text}" for doc in context.notes]
@@ -266,8 +268,16 @@ def _control_chars(node: Any) -> bool:
     return False
 
 
-def _invalid(reason: str) -> Proposal:
-    return Proposal(rule="", diagnosis="", citations=(), invalid=reason)
+def _invalid(reason: str, english: str) -> Proposal:
+    return Proposal(rule="", diagnosis="", citations=(), invalid=reason, invalid_en=english)
+
+
+def _yaml_error(error: yaml.YAMLError) -> str:
+    """YAML을 읽다가 난 오류를 모델에 돌려줄 한 줄로 줄인다. 답의 본문은 옮기지 않는다."""
+    problem = getattr(error, "problem", None) or type(error).__name__
+    mark = getattr(error, "problem_mark", None)
+    where = f" at line {mark.line + 1}, column {mark.column + 1} of the YAML" if mark else ""
+    return f"the YAML could not be read ({str(problem)[:120]}{where})."
 
 
 def parse_answer(text: str, case: Case) -> Proposal:
@@ -275,28 +285,46 @@ def parse_answer(text: str, case: Case) -> Proposal:
     try:
         answer = yaml.safe_load(_yaml_block(text))
     except yaml.YAMLError as error:
-        return _invalid(f"YAML로 읽히지 않는다 ({type(error).__name__})")
+        return _invalid(f"YAML로 읽히지 않는다 ({type(error).__name__})", _yaml_error(error))
     if not isinstance(answer, dict):
-        return _invalid("YAML 문서가 아니다")
+        return _invalid(
+            "YAML 문서가 아니다", "the fenced block is not a YAML map with the three keys."
+        )
     diagnosis, detection = answer.get("diagnosis"), answer.get("detection")
     if not isinstance(diagnosis, str) or not diagnosis.strip():
-        return _invalid("diagnosis가 없다")
+        return _invalid("diagnosis가 없다", "the key `diagnosis` is missing or empty.")
     if not isinstance(detection, dict) or not isinstance(detection.get("condition"), str):
-        return _invalid("detection에 condition이 없다")
+        return _invalid(
+            "detection에 condition이 없다",
+            "`detection` must be a map that has a `condition` written as one string.",
+        )
     if _control_chars(detection):
-        return _invalid("detection의 글자에 제어 문자가 있다 (역슬래시를 잘못 적었다)")
+        return _invalid(
+            "detection의 글자에 제어 문자가 있다 (역슬래시를 잘못 적었다)",
+            "a value in `detection` contains a control character, which happens when a "
+            "backslash is written inside double quotes.",
+        )
     raw: Sequence[Any] = answer.get("citations") or []
     if not isinstance(raw, list):
-        return _invalid("citations가 목록이 아니다")
+        return _invalid("citations가 목록이 아니다", "`citations` must be a list.")
     citations = []
     for entry in raw:
         if not isinstance(entry, dict):
-            return _invalid("citations의 항목이 틀렸다")
+            return _invalid(
+                "citations의 항목이 틀렸다",
+                "every entry of `citations` must be a map with record_id, field and value.",
+            )
         record_id, field, value = entry.get("record_id"), entry.get("field"), entry.get("value")
         if isinstance(record_id, bool) or not isinstance(record_id, int):
-            return _invalid("citations의 record_id가 숫자가 아니다")
+            return _invalid(
+                "citations의 record_id가 숫자가 아니다",
+                "`record_id` in `citations` must be the number of a missed event.",
+            )
         if not isinstance(field, str) or not isinstance(value, str | int | float):
-            return _invalid("citations의 field나 value가 틀렸다")
+            return _invalid(
+                "citations의 field나 value가 틀렸다",
+                "`field` and `value` in `citations` must be text.",
+            )
         citations.append(Citation(record_id, field, str(value)))
     rule = _rule(case.rule)
     rule["detection"] = detection

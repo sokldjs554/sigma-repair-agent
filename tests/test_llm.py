@@ -1,3 +1,4 @@
+import hashlib
 import json
 import urllib.error
 from pathlib import Path
@@ -135,3 +136,100 @@ def test_every_model_names_where_it_comes_from() -> None:
         assert profile.source.startswith("https://huggingface.co/")
         assert len(profile.revision) == 40 and len(profile.sha256) == 64 and profile.license
         assert download_url(profile).endswith(f"/resolve/{profile.revision}/{profile.file}")
+
+
+# --- 도구 호출 --------------------------------------------------------------------------------
+
+TOOL = {"name": "search_events", "description": "d", "parameters": {"type": "object"}}
+
+
+def test_a_request_without_tools_keeps_the_key_it_always_had() -> None:
+    """도구를 쓰지 않는 요청의 열쇠는 예전과 같아야 한다. 다르면 저장해 둔 응답을 못 쓴다."""
+    plain = json.dumps(
+        {
+            "model": "m",
+            "messages": [["system", "s"], ["user", "u"]],
+            "temperature": 0.0,
+            "max_tokens": 2000,
+            "seed": 0,
+            "sample": 0,
+            "extra": [],
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    assert REQUEST.key() == hashlib.sha256(plain.encode("utf-8")).hexdigest()
+    with_tools = Request("m", REQUEST.messages, tools=(TOOL,))
+    assert with_tools.key() != REQUEST.key()
+    call = llm.ToolCall("search_events", "{}", "call_1")
+    asked = Message("assistant", "", (call,))
+    told = Message("tool", "{}", tool_call_id="call_1")
+    longer = Request("m", (*REQUEST.messages, asked, told), tools=(TOOL,))
+    assert longer.key() not in (with_tools.key(), REQUEST.key())
+
+
+def test_tools_are_offered_and_the_calls_the_model_asks_for_are_read() -> None:
+    asked = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "call_x9",
+                "type": "function",
+                "function": {"name": "search_events", "arguments": '{"logset": "attack"}'},
+            },
+            # 인자를 글이 아니라 이미 읽은 값으로 주는 서버도 있다.
+            {"id": "call_y1", "function": {"name": "field_values", "arguments": {"b": 1, "a": 2}}},
+        ],
+    }
+    server = Server(json.dumps({"choices": [{"message": asked}]}).encode())
+    client = OpenAICompatible("http://localhost:1/v1", transport=server)
+    call = llm.ToolCall("search_events", "{}", "call_1")
+    conversation = (
+        *REQUEST.messages,
+        Message("assistant", "", (call,)),
+        Message("tool", '{"matched": 0}', tool_call_id="call_1"),
+    )
+    answer = client.complete(Request("m", conversation, tools=(TOOL,)))
+    assert answer.text == ""
+    # 서버가 붙인 번호는 버린다. 실행마다 달라서, 쓰면 같은 대화의 열쇠가 달라진다.
+    assert answer.tool_calls == (
+        llm.ToolCall("search_events", '{"logset": "attack"}'),
+        llm.ToolCall("field_values", '{"a": 2, "b": 1}'),
+    )
+    (_, _, body) = server.calls[0]
+    assert body["tools"] == [{"type": "function", "function": TOOL}]
+    assert body["messages"][2]["tool_calls"] == [
+        {
+            "id": "call_1",
+            "type": "function",
+            "function": {"name": "search_events", "arguments": "{}"},
+        }
+    ]
+    assert body["messages"][3] == {
+        "role": "tool",
+        "content": '{"matched": 0}',
+        "tool_call_id": "call_1",
+    }
+    assert "tool_calls" not in body["messages"][0] and "tool_call_id" not in body["messages"][0]
+
+
+def test_requested_tool_calls_are_stored_and_replayed(tmp_path: Path) -> None:
+    asked = {
+        "content": "",
+        "tool_calls": [{"function": {"name": "search_events", "arguments": "{}"}}],
+    }
+    server = Server(json.dumps({"choices": [{"message": asked}]}).encode())
+    request = Request("m", REQUEST.messages, tools=(TOOL,))
+    live = Recorded(
+        OpenAICompatible("http://localhost:1/v1", transport=server), tmp_path / "a.jsonl"
+    )
+    first = live.complete(request)
+    again = Recorded(None, None, known=llm.load_responses([tmp_path / "a.jsonl"])).complete(request)
+    assert first.tool_calls == again.tool_calls == (llm.ToolCall("search_events", "{}"),)
+    # 도구를 요청하지 않은 답의 기록에는 그 항목이 없다. 예전 기록과 모양이 같다.
+    plain = Recorded(
+        OpenAICompatible("http://localhost:1/v1", transport=Server(reply())), tmp_path / "b.jsonl"
+    )
+    plain.complete(REQUEST)
+    assert "tool_calls" not in plain.used[0]

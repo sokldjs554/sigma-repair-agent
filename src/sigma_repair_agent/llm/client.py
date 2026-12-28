@@ -7,6 +7,9 @@ vLLM)와 외부 API가 모두 이 형식을 받는다. 그래서 주소와 모�
 응답은 요청의 해시를 열쇠로 파일에 쌓는다. 같은 요청이 다시 오면 서버에 묻지 않고 저장된
 응답을 돌려준다. GPU가 없는 곳(CI, 데모의 "저장된 실행")에서는 저장된 응답만으로 같은
 실행을 재생한다. 저장된 응답이 없는 요청이 오면 지어내지 않고 멈춘다.
+
+요청에 도구 목록을 넣으면 모델은 글 대신 "이 도구를 이 인자로 불러 달라"고 답할 수 있다.
+여기서는 그 요청을 받아 적기만 한다. 도구를 실제로 부르고 인자를 검사하는 것은 도구 쪽이다.
 """
 
 import hashlib
@@ -29,9 +32,45 @@ class MissingResponse(LLMError):
 
 
 @dataclass(frozen=True)
+class ToolCall:
+    """모델이 요청한 도구 호출 하나. 인자는 모델이 쓴 JSON 글 그대로다."""
+
+    name: str
+    arguments: str
+    id: str = ""  # 대화에 넣을 때 붙이는 번호. 서버가 준 번호는 쓰지 않는다(실행마다 달라서)
+
+
+@dataclass(frozen=True)
 class Message:
-    role: str  # "system", "user", "assistant"
+    role: str  # "system", "user", "assistant", "tool"
     content: str
+    tool_calls: tuple[ToolCall, ...] = ()  # assistant가 요청한 도구 호출
+    tool_call_id: str = ""  # tool 메시지가 어느 호출의 결과인지
+
+    def body(self) -> dict[str, Any]:
+        """서버에 보내는 모양."""
+        out: dict[str, Any] = {"role": self.role, "content": self.content}
+        if self.tool_calls:
+            out["tool_calls"] = [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {"name": call.name, "arguments": call.arguments},
+                }
+                for call in self.tool_calls
+            ]
+        if self.tool_call_id:
+            out["tool_call_id"] = self.tool_call_id
+        return out
+
+    def key_part(self) -> list[Any]:
+        """요청의 열쇠에 들어가는 모양. 도구를 쓰지 않는 메시지는 예전과 같다."""
+        part: list[Any] = [self.role, self.content]
+        if self.tool_calls:
+            part.append([[c.id, c.name, c.arguments] for c in self.tool_calls])
+        if self.tool_call_id:
+            part.append(self.tool_call_id)
+        return part
 
 
 @dataclass(frozen=True)
@@ -44,18 +83,21 @@ class Request:
     sample: int = 0  # 같은 요청을 여러 번 뽑을 때의 번호
     extra: tuple[tuple[str, Any], ...] = ()  # 모델별로 더 보내는 설정
     note: tuple[tuple[str, str], ...] = ()  # 저장할 때 함께 적는 것. 요청에는 들어가지 않는다
+    tools: tuple[Mapping[str, Any], ...] = ()  # 모델이 부를 수 있는 도구: 이름, 설명, 인자의 스키마
 
     def key(self) -> str:
         """같은 요청이면 같은 열쇠다. `note`는 요청의 내용이 아니므로 뺀다."""
         body = {
             "model": self.model,
-            "messages": [[m.role, m.content] for m in self.messages],
+            "messages": [m.key_part() for m in self.messages],
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "seed": self.seed,
             "sample": self.sample,
             "extra": sorted(self.extra),
         }
+        if self.tools:
+            body["tools"] = list(self.tools)
         text = json.dumps(body, ensure_ascii=False, sort_keys=True)
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -67,6 +109,7 @@ class Response:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     served_model: str | None = None  # 서버가 실제로 답했다고 밝힌 모델
+    tool_calls: tuple[ToolCall, ...] = ()  # 글 대신(또는 함께) 요청한 도구 호출
 
 
 class ChatClient(Protocol):
@@ -74,6 +117,13 @@ class ChatClient(Protocol):
 
 
 Transport = Callable[[str, dict[str, str], bytes, float], bytes]
+
+
+def _arguments(value: Any) -> str:
+    """도구 호출의 인자를 글로 맞춘다. 서버에 따라 글로도, 이미 읽은 값으로도 온다."""
+    if isinstance(value, str):
+        return value
+    return json.dumps({} if value is None else value, ensure_ascii=False, sort_keys=True)
 
 
 def _post(url: str, headers: dict[str, str], body: bytes, timeout_s: float) -> bytes:
@@ -107,21 +157,30 @@ class OpenAICompatible:
         body = {
             **dict(request.extra),
             "model": request.model,
-            "messages": [{"role": m.role, "content": m.content} for m in request.messages],
+            "messages": [m.body() for m in request.messages],
             "temperature": request.temperature,
             "max_tokens": request.max_tokens,
             "seed": request.seed + request.sample,
             "stream": False,
         }
+        if request.tools:
+            body["tools"] = [{"type": "function", "function": dict(t)} for t in request.tools]
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         started = time.monotonic()
         raw = self._send(data)
         seconds = time.monotonic() - started
         try:
             reply = json.loads(raw)
-            text = reply["choices"][0]["message"]["content"]
+            message = reply["choices"][0]["message"]
+            text = message["content"]
+            calls = tuple(
+                ToolCall(str(c["function"]["name"]), _arguments(c["function"].get("arguments")))
+                for c in message.get("tool_calls") or ()
+            )
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise LLMError(f"서버의 답이 채팅 API 형식이 아니다: {raw[:200]!r}") from error
+        if text is None and calls:
+            text = ""  # 도구만 요청한 답에는 본문이 없다
         if not isinstance(text, str):
             raise LLMError("서버의 답에 본문이 없다")
         usage = reply.get("usage") or {}
@@ -131,6 +190,7 @@ class OpenAICompatible:
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
             served_model=reply.get("model"),
+            tool_calls=calls,
         )
 
     def _send(self, data: bytes) -> bytes:
@@ -199,6 +259,8 @@ class Recorded:
                 "completion_tokens": reply.completion_tokens,
                 "text": reply.text,
             }
+            if reply.tool_calls:
+                record["tool_calls"] = [[c.name, c.arguments] for c in reply.tool_calls]
             self._records[key] = record
             if self._path is not None:
                 self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -211,4 +273,5 @@ class Recorded:
             prompt_tokens=record.get("prompt_tokens"),
             completion_tokens=record.get("completion_tokens"),
             served_model=record.get("served_model"),
+            tool_calls=tuple(ToolCall(n, a) for n, a in record.get("tool_calls") or ()),
         )

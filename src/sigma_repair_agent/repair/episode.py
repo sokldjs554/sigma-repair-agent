@@ -7,13 +7,18 @@
 수정하는 쪽에 보여 주는 것과 채점에만 쓰는 것을 저장소부터 나눈다. 수정하는 쪽은 원본과
 수정용 로그만 든 저장소의 결과만 받는다. 채점용 로그와 다른 사람의 녹화는 회차가 끝난
 뒤에 이 모듈만 돌려 본다.
+
+한 회차를 푸는 방법은 갈아 끼울 수 있다(`Solver`). 비교 대상은 수정안을 차례로 받아 돌려 보는
+단순한 반복(`LoopSolver`)이고, 에이전트는 상태 그래프다. 어느 쪽이든 `Bench`가 주는 것만 쓸 수
+있고, `Bench`에는 채점용 로그가 없다.
 """
 
 import sqlite3
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 from sigma_repair_agent.evalset.model import Item, instance_file
 from sigma_repair_agent.logs.readers import ReadReport, read_log
@@ -23,8 +28,9 @@ from sigma_repair_agent.repair.proposal import (
     Case,
     Fixer,
     LogEvent,
+    Problem,
     Proposal,
-    check_proposal,
+    explain_proposal,
     visible_fields,
 )
 from sigma_repair_agent.scoring import ItemOutcome, RoundOutcome
@@ -80,10 +86,73 @@ def target_events(
 
 
 @dataclass(frozen=True)
+class Bench:
+    """한 회차에서 수정안을 검사하고 돌려 보는 데 쓸 수 있는 것 전부.
+
+    채점용 로그와 다른 사람의 녹화는 여기에 없다. 회차를 푸는 쪽은 이것만 받는다.
+    """
+
+    case: Case
+    visible: Path  # 원본과 수정용 로그의 저장소
+    benign: Mapping[str, Path]  # 정상 로그 저장소들
+    target: tuple[str, str]  # 이번에 놓친 로그의 (이름, 해시). 이름은 모델에 보여 주지 않는다
+    seen: tuple[tuple[str, str], ...]  # 예전 공격 로그들의 (이름, 해시)
+    target_records: tuple[int, ...]  # 로그 안에서 룰이 잡았어야 할 이벤트의 기록 번호
+    run: Callable[[str, Path], RunResult]  # 룰을 저장소 하나에 돌린다(결과를 기억해 둔다)
+    measure: Callable[[str], Evidence]  # 수정안을 놓친 공격, 예전 공격, 정상 로그에 돌린다
+
+    def explain(self, proposal: Proposal) -> list[Problem]:
+        """실행 전 검사. 걸린 것이 있으면 수정안을 돌리지 않는다."""
+        return explain_proposal(proposal, self.case)
+
+
+@dataclass(frozen=True)
+class Solved:
+    """한 회차를 푼 결과."""
+
+    attempts: tuple[Attempt, ...]
+    adopted: Proposal | None  # 채택된 수정안. 없으면 룰을 바꾸지 않는다
+    ending: str = ""  # 회차가 어떻게 끝났는지. 반복만 하는 방식은 적지 않는다
+    log: tuple[Mapping[str, object], ...] = ()  # 회차 안에서 있었던 일. 방식마다 적는 것이 다르다
+
+
+@runtime_checkable
+class Solver(Protocol):
+    name: str
+
+    def solve(self, bench: Bench) -> Solved: ...
+
+
+class LoopSolver:
+    """수정안을 차례로 받아 돌려 본다. 채택되거나, 더 낼 것이 없거나, 상한에 닿으면 끝난다."""
+
+    def __init__(self, fixer: Fixer, max_attempts: int = MAX_ATTEMPTS) -> None:
+        self.name, self._fixer, self._max = fixer.name, fixer, max_attempts
+
+    def solve(self, bench: Bench) -> Solved:
+        attempts: list[Attempt] = []
+        while len(attempts) < self._max:
+            proposal = self._fixer.propose(bench.case, attempts)
+            if proposal is None:
+                break
+            problems = [problem.ko for problem in bench.explain(proposal)]
+            if problems:
+                attempts.append(Attempt(proposal, tuple(problems), None))
+                continue
+            decision = decide(bench.measure(proposal.rule))
+            attempts.append(Attempt(proposal, (), decision))
+            if decision.verdict is Verdict.ADOPT:
+                return Solved(tuple(attempts), proposal)
+        return Solved(tuple(attempts), None)
+
+
+@dataclass(frozen=True)
 class RoundTrace:
     outcome: RoundOutcome
     attempts: tuple[Attempt, ...]
     rule_sha256: str  # 회차가 끝난 뒤의 룰
+    ending: str = ""
+    log: tuple[Mapping[str, object], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -106,18 +175,22 @@ def _detected(result: RunResult, sha256: str) -> bool:
 def run_item(
     item: Item,
     base_rule: str,
-    fixer: Fixer,
+    fixer: Fixer | Solver,
     workspace: Workspace,
     benign: Mapping[str, Path],
     *,
     max_attempts: int = MAX_ATTEMPTS,
 ) -> ItemRun:
+    solver: Solver = fixer if isinstance(fixer, Solver) else LoopSolver(fixer, max_attempts)
     cache: dict[tuple[str, Path], RunResult] = {}
 
-    def run(rule: str, store: Path, timeout_s: float = 60.0) -> RunResult:
+    slow = set(benign.values())
+
+    def run(rule: str, store: Path) -> RunResult:
+        # 제한 시간은 저장소로 정한다. 같은 (룰, 저장소)를 누가 먼저 돌리든 결과가 같아야 한다.
         key = (rule, store)
         if key not in cache:
-            cache[key] = run_rule(rule, store, timeout_s=timeout_s)
+            cache[key] = run_rule(rule, store, timeout_s=300.0 if store in slow else 60.0)
         return cache[key]
 
     sizes = {}
@@ -126,7 +199,7 @@ def run_item(
             sizes[name] = int(read_meta(db)["events"])
 
     def benign_hits(rule: str) -> int:
-        results = [run(rule, store, 300.0) for store in benign.values()]
+        results = [run(rule, store) for store in benign.values()]
         return sum(len(r.matches) for r in results if r.status is Status.OK)
 
     def evidence(
@@ -144,7 +217,7 @@ def run_item(
             return Evidence(check, earlier)
         checks = []
         for set_name, store in benign.items():
-            new, old = run(candidate, store, 300.0), run(current, store, 300.0)
+            new, old = run(candidate, store), run(current, store)
             checks.append(
                 BenignCheck(
                     set_name,
@@ -166,8 +239,7 @@ def run_item(
         start = run(rule, workspace.visible)
         first_hit = _detected(start, rnd.repair.sha256)
         caught_before = [sha for _, sha in seen if _detected(start, sha)]
-        attempts: list[Attempt] = []
-        adopted = False
+        solved = Solved((), None)
         if not first_hit:
             case = Case(
                 base_rule=base_rule,
@@ -178,22 +250,42 @@ def run_item(
                 ),
                 history=tuple(history),
             )
-            while len(attempts) < max_attempts:
-                proposal = fixer.propose(case, attempts)
-                if proposal is None:
-                    break
-                problems = check_proposal(proposal, case)
-                if problems:
-                    attempts.append(Attempt(proposal, tuple(problems), None))
-                    continue
-                target = (f"{rnd.kind} 변형", rnd.repair.sha256)
-                decision = decide(evidence(proposal.rule, rule, target, seen))
-                attempts.append(Attempt(proposal, (), decision))
-                if decision.verdict is Verdict.ADOPT:
-                    rule = proposal.rule
-                    history.append(proposal)
-                    adopted = True
-                    break
+            target = (f"{rnd.kind} 변형", rnd.repair.sha256)
+            current, known = rule, list(seen)
+
+            def measure(
+                candidate: str,
+                current: str = current,
+                target: tuple[str, str] = target,
+                known: list[tuple[str, str]] = known,
+            ) -> Evidence:
+                return evidence(candidate, current, target, known)
+
+            bench = Bench(
+                case=case,
+                visible=workspace.visible,
+                benign=benign,
+                target=target,
+                seen=tuple(seen),
+                target_records=tuple(item.targets),
+                run=run,
+                measure=measure,
+            )
+            solved = solver.solve(bench)
+            if solved.adopted is not None:
+                # 채택은 판정이 채택일 때만 된다. 푸는 쪽이 무엇을 돌려주든 여기서 다시 확인한다.
+                last = solved.attempts[-1] if solved.attempts else None
+                agreed = (
+                    last is not None
+                    and last.proposal == solved.adopted
+                    and last.decision is not None
+                    and last.decision.verdict is Verdict.ADOPT
+                )
+                if not agreed:
+                    raise RuntimeError("판정이 채택이 아닌 수정안이 채택으로 돌아왔다")
+                rule = solved.adopted.rule
+                history.append(solved.adopted)
+        attempts, adopted = solved.attempts, solved.adopted is not None
         end = run(rule, workspace.visible)
         if workspace.hidden is None:
             scoring_hits: tuple[bool, ...] = ()
@@ -209,7 +301,9 @@ def run_item(
             earlier_lost=sum(not _detected(end, sha) for sha in caught_before),
             benign_hits=benign_hits(rule),
         )
-        traces.append(RoundTrace(outcome, tuple(attempts), rule_digest(rule)))
+        traces.append(
+            RoundTrace(outcome, tuple(attempts), rule_digest(rule), solved.ending, solved.log)
+        )
         seen.append((f"{rnd.kind} 변형", rnd.repair.sha256))
     return ItemRun(
         item.id,

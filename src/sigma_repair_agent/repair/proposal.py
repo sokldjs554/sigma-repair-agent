@@ -68,6 +68,7 @@ class Proposal:
     citations: tuple[Citation, ...]
     steps: tuple[Step, ...] = ()  # 규칙 기반 방식만 쓴다
     invalid: str = ""  # 출력이 정해진 형식이 아니었다면 그 이유. 있으면 실행하지 않는다
+    invalid_en: str = ""  # 같은 이유를 모델에 돌려줄 때 쓰는 문장
 
 
 @dataclass(frozen=True)
@@ -140,37 +141,92 @@ def visible_fields(base_rule: str) -> frozenset[str]:
     return REPAIR_FIELDS | detection_fields(_document(base_rule))
 
 
-def check_proposal(proposal: Proposal, case: Case) -> list[str]:
+@dataclass(frozen=True)
+class Problem:
+    """실행 전 검사에서 걸린 것 하나. 같은 내용을 두 가지로 적는다."""
+
+    ko: str  # 보고서와 화면에 쓰는 문장
+    en: str  # 모델에 돌려주는 문장. 지시문이 영어라서 영어로 적는다
+
+
+def explain_proposal(proposal: Proposal, case: Case) -> list[Problem]:
     """실행하기 전에 걸러 낼 문제를 찾는다. 없으면 빈 목록이다.
 
     근거는 놓친 로그에 실제로 있어야 한다. 로그에 없는 값을 근거로 든 수정안은 실행하지
     않는다. 값이 있다는 것까지만 본다. 그 값이 수정의 이유로 타당한지는 실행 결과가 가린다.
     """
     if proposal.invalid:
-        return [f"출력이 정해진 형식이 아니다: {proposal.invalid}"]
-    problems: list[str] = []
+        return [
+            Problem(
+                f"출력이 정해진 형식이 아니다: {proposal.invalid}",
+                "The answer is not in the required format: "
+                + (proposal.invalid_en or "it could not be read"),
+            )
+        ]
+    problems: list[Problem] = []
     before, after = _document(case.rule), _document(proposal.rule)
     if after is None:
-        problems.append("수정안이 YAML 문서가 아니다")
+        problems.append(
+            Problem("수정안이 YAML 문서가 아니다", "The repair is not a YAML document.")
+        )
     elif before is not None:
         for key in FIXED_KEYS:
             if after.get(key) != before.get(key):
-                problems.append(f"수정안이 룰의 {key}를 바꿨다")
+                problems.append(
+                    Problem(
+                        f"수정안이 룰의 {key}를 바꿨다", f"The repair changed the rule's {key}."
+                    )
+                )
         if after == before:
-            problems.append("수정안이 지금의 룰과 같다")
+            problems.append(
+                Problem(
+                    "수정안이 지금의 룰과 같다",
+                    "The detection is the same as the rule you were given, so nothing changed.",
+                )
+            )
         allowed = visible_fields(case.base_rule)
         for name in sorted(detection_fields(after) - allowed):
-            problems.append(f"수정안이 쓸 수 없는 필드를 조건에 썼다: {name}")
+            problems.append(
+                Problem(
+                    f"수정안이 쓸 수 없는 필드를 조건에 썼다: {name}",
+                    f"The detection tests the field {name}, which a repair may not use. "
+                    f"Fields a repair may use: {', '.join(sorted(allowed))}.",
+                )
+            )
 
     if not proposal.citations:
-        problems.append("근거로 든 로그 값이 없다")
+        problems.append(
+            Problem("근거로 든 로그 값이 없다", "No value from a missed event was cited.")
+        )
     events = {event.record_id: event for event in case.missed}
     for cite in proposal.citations:
         event = events.get(cite.record_id)
         if event is None:
-            problems.append(f"근거의 이벤트 {cite.record_id}가 놓친 로그에 없다")
+            problems.append(
+                Problem(
+                    f"근거의 이벤트 {cite.record_id}가 놓친 로그에 없다",
+                    f"Citation: there is no missed event with record_id {cite.record_id}.",
+                )
+            )
         elif cite.field not in event.fields:
-            problems.append(f"근거의 필드 {cite.field}가 이벤트 {cite.record_id}에 없다")
+            problems.append(
+                Problem(
+                    f"근거의 필드 {cite.field}가 이벤트 {cite.record_id}에 없다",
+                    f"Citation: missed event {cite.record_id} has no field {cite.field}.",
+                )
+            )
         elif not cite.value or cite.value not in event.fields[cite.field]:
-            problems.append(f"근거의 값이 이벤트 {cite.record_id}의 {cite.field}에 없다")
+            problems.append(
+                Problem(
+                    f"근거의 값이 이벤트 {cite.record_id}의 {cite.field}에 없다",
+                    f"Citation: the cited value does not occur in field {cite.field} of missed "
+                    f"event {cite.record_id}. A cited value must be copied from the event "
+                    "character for character.",
+                )
+            )
     return problems
+
+
+def check_proposal(proposal: Proposal, case: Case) -> list[str]:
+    """`explain_proposal`이 찾은 문제를 보고서에 쓰는 문장으로 돌려준다."""
+    return [problem.ko for problem in explain_proposal(proposal, case)]

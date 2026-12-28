@@ -2,6 +2,7 @@
 
 python -m sigma_repair_agent.cli ingest --name t1003 --out t1003.sqlite 로그파일...
 python -m sigma_repair_agent.cli run 룰.yml t1003.sqlite [--record attack]
+python -m sigma_repair_agent.cli mcp --logset win7=win7.sqlite [--logset 이름=저장소 ...]
 """
 
 import argparse
@@ -60,6 +61,24 @@ def _run(args: argparse.Namespace) -> int:
     return 0 if result.status is Status.OK else 3
 
 
+def _mcp(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from sigma_repair_agent.repair.proposal import REPAIR_FIELDS
+    from sigma_repair_agent.tools.base import LogSet, Scope
+    from sigma_repair_agent.tools.mcp_server import serve
+
+    logsets = {}
+    for pair in args.logset:
+        name, _, path = pair.partition("=")
+        if not name or not Path(path).is_file():
+            print(f"--logset은 이름=저장소 파일이어야 한다: {pair}", file=sys.stderr)
+            return 2
+        logsets[name] = LogSet(Path(path))
+    asyncio.run(serve(Scope(logsets=logsets, fields=REPAIR_FIELDS)))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sigma-repair-agent")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -82,6 +101,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     run.add_argument("--origin", choices=["sigmahq", "user", "agent", "test"], default="user")
     run.set_defaults(func=_run)
+
+    mcp = commands.add_parser("mcp", help="읽기 전용 도구를 MCP 서버로 띄운다(표준 입출력)")
+    mcp.add_argument("--logset", action="append", required=True, metavar="이름=저장소.sqlite")
+    mcp.set_defaults(func=_mcp)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

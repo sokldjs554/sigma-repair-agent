@@ -5,6 +5,13 @@
     uv run python scripts/run_method.py --method rule_based --withhold quote_insert --split dev ...
     uv run python scripts/run_method.py --method plain_rag --model qwen3-14b \\
         --llm-url http://127.0.0.1:11434/v1 --split dev ...
+    uv run python scripts/run_method.py --method agent --model qwen3-14b ...
+    uv run python scripts/run_method.py --method retry_blind --model qwen3-14b ...
+
+방식 이름: `rule_based`(규칙 기반), `plain_rag`(일반 RAG, 한 번 묻는다), `agent`(실행 결과를
+돌려주고 다시 쓰게 한다), `retry_blind`(같은 횟수를 묻되 결과는 알려 주지 않는다). 에이전트의
+설정을 바꾼 것은 이름 뒤에 붙는다: `agent_outcome`(부분별 결과를 뺀다), `agent_lookups`(조회
+도구를 준다), `agent_nohistory`, `agent_n2`(수정안을 두 번까지 받는다).
 
 `--withhold`에 적은 변형 종류는 그 방식에 알려 주지 않는다(그 종류의 지식을 뺀다).
 
@@ -27,6 +34,10 @@ from pathlib import Path
 
 from baseline import dump
 
+from sigma_repair_agent.agent.feedback import FEEDBACK_VERSION
+from sigma_repair_agent.agent.graph import CONTEXT_TOKENS, Options
+from sigma_repair_agent.agent.routing import route
+from sigma_repair_agent.agent.solver import AgentSolver
 from sigma_repair_agent.evalset.leakcheck import check
 from sigma_repair_agent.evalset.model import (
     DEFAULT_FILES,
@@ -42,13 +53,15 @@ from sigma_repair_agent.knowledge.store import Knowledge, build_knowledge, check
 from sigma_repair_agent.llm.client import OpenAICompatible, Recorded, load_responses
 from sigma_repair_agent.llm.models import load_profiles
 from sigma_repair_agent.logs.store import read_meta
-from sigma_repair_agent.repair.episode import ItemRun, prepare, run_item
+from sigma_repair_agent.repair.episode import ItemRun, Solver, prepare, run_item
 from sigma_repair_agent.repair.plain_rag import PlainRagFixer, method_name
 from sigma_repair_agent.repair.prompt import CURRENT_PROMPT, PROMPTS
 from sigma_repair_agent.repair.proposal import Fixer
 from sigma_repair_agent.repair.rule_based import RuleBasedFixer
 from sigma_repair_agent.scoring import score
 from sigma_repair_agent.sigma.runner import ENGINE_VERSION, rule_digest, run_rule
+from sigma_repair_agent.tools.base import Scope
+from sigma_repair_agent.tools.registry import find
 
 RUNS = ROOT / "reports" / "runs"
 RESPONSES = ROOT / "reports" / "llm"
@@ -73,22 +86,35 @@ def run_name(method: str, withheld: list[str], llm: dict | None) -> str:
     return method_name(method, load_profiles()[llm["model"]], withheld, llm["prompt"])
 
 
+def plain_rag_answers(llm: dict, split: str) -> Path:
+    """같은 모델, 같은 조건으로 일반 RAG가 받아 둔 응답의 파일."""
+    profile = load_profiles()[llm["model"]]
+    name = method_name("plain_rag", profile, llm["withheld"], llm["prompt"])
+    return Path(llm["stored"]).parent / f"{name}.{split}.jsonl"
+
+
 def make_fixer(
     method: str, withheld: list[str], llm: dict | None = None, item_id: str = ""
-) -> tuple[Fixer, Recorded | None]:
+) -> tuple[Fixer | Solver, Recorded | None]:
     if method == "rule_based":
         return RuleBasedFixer(withheld), None
-    if method == "plain_rag" and llm is not None:
+    options = Options.from_method(method, llm["prompt"]) if llm is not None else None
+    if llm is not None and (method == "plain_rag" or options is not None):
         profile = load_profiles()[llm["model"]]
         key = os.environ.get("SIGMA_REPAIR_LLM_API_KEY")
         server = OpenAICompatible(llm["url"], api_key=key) if llm["url"] else None
         # 서버에 물을 때는 문항마다 따로 쌓는다. 여러 프로세스가 한 파일에 쓰지 않게 한다.
         fresh = Path(llm["work"]) / f"{item_id}.jsonl" if server else None
-        client = Recorded(server, fresh, known=load_responses([Path(llm["stored"])]))
-        fixer = PlainRagFixer(
-            client, profile, knowledge(llm["sigma"], llm["attack"]), withheld, llm["prompt"]
-        )
-        return fixer, client
+        stored = [Path(llm["stored"])]
+        if options is not None:
+            # 에이전트의 첫 질문은 일반 RAG의 질문과 같다. 같은 질문은 다시 묻지 않고 일반 RAG가
+            # 받아 둔 답을 쓴다. 그래야 두 방식의 차이가 첫 답이 아니라 그 뒤에서만 난다.
+            stored.insert(0, Path(llm["plain"]))
+        client = Recorded(server, fresh, known=load_responses(stored))
+        docs = knowledge(llm["sigma"], llm["attack"])
+        if options is not None:
+            return AgentSolver(client, profile, docs, withheld, options), client
+        return PlainRagFixer(client, profile, docs, withheld, llm["prompt"]), client
     raise SystemExit(f"unknown method: {method}")
 
 
@@ -119,6 +145,8 @@ def _record(run: ItemRun, recordings: list | None, calls: int | None) -> dict:
                 "earlier_lost": t.outcome.earlier_lost,
                 "benign_hits": t.outcome.benign_hits,
                 "attempts": [_attempt(a) for a in t.attempts],
+                # 에이전트만 적는다: 회차가 어떻게 끝났는지와, 그래프가 지나간 단계
+                **({"ending": t.ending, "log": list(t.log)} if t.ending else {}),
             }
             for t in run.rounds
         ],
@@ -156,7 +184,7 @@ def _work(job: tuple) -> tuple[str, dict, list]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--method", required=True, choices=["rule_based", "plain_rag"])
+    parser.add_argument("--method", required=True, help="방식 이름. 위 설명을 본다")
     parser.add_argument("--model", help="LLM을 쓰는 방식의 모델 (llm/models.yml의 이름)")
     parser.add_argument("--llm-url", help="OpenAI 호환 서버의 주소. 없으면 저장된 응답을 재생한다")
     parser.add_argument(
@@ -199,6 +227,26 @@ def main() -> int:
         return 1
     llm = None
     runs_dir, responses_dir = RUNS, RESPONSES
+    options = Options.from_method(args.method, args.prompt)
+    if args.method not in ("rule_based", "plain_rag") and options is None:
+        print(f"모르는 방식: {args.method}", file=sys.stderr)
+        return 2
+    if options is not None:
+        try:
+            route([], options.limit)
+        except NotImplementedError:
+            print("분기 함수(U4)가 아직 구현되지 않았다. docs/tasks/U4.md를 본다", file=sys.stderr)
+            return 2
+        except Exception:  # noqa: BLE001, S110  구현돼 있으면 빈 입력에서 다른 오류가 날 수 있다
+            pass
+    if options is not None and options.lookups:
+        try:
+            find("field_values").run(Scope({}, frozenset()), None)
+        except NotImplementedError:
+            print("조회 도구 field_values(U5)가 아직 구현되지 않았다", file=sys.stderr)
+            return 2
+        except Exception:  # noqa: BLE001, S110  구현돼 있으면 빈 입력에서 다른 오류가 난다
+            pass
     if args.method != "rule_based":
         if args.model not in load_profiles():
             print(f"--model은 {sorted(load_profiles())} 가운데 하나여야 한다", file=sys.stderr)
@@ -213,12 +261,14 @@ def main() -> int:
         llm = {
             "model": args.model,
             "prompt": args.prompt,
+            "withheld": list(args.withhold),
             "url": args.llm_url,
             "stored": str(responses_dir / f"{name}.{args.split}.jsonl"),
             "work": str(args.work_dir / f"{name}.{args.split}" / "responses"),
             "sigma": str(args.sigma),
             "attack": str(args.attack),
         }
+        llm["plain"] = str(plain_rag_answers(llm, args.split))
         leaks = check_knowledge(knowledge(llm["sigma"], llm["attack"]), evalset)
         if leaks:
             print("\n".join(leaks), file=sys.stderr)
@@ -299,6 +349,24 @@ def main() -> int:
             "prompt_tokens": sum(r["prompt_tokens"] or 0 for r in used),
             "completion_tokens": sum(r["completion_tokens"] or 0 for r in used),
         }
+        if options is not None:
+            shared = set(load_responses([Path(llm["plain"])]))
+            report["agent"] = {
+                "feedback": options.feedback.value,
+                "feedback_version": FEEDBACK_VERSION,
+                "lookups": options.lookups,
+                "history": options.history,
+                "proposals": options.limit,
+            }
+            # 일반 RAG와 같은 질문이라 그 답을 그대로 쓴 호출의 수
+            report["llm"]["shared_with_plain_rag"] = sum(r["key"] in shared for r in used)
+            # 모델 서버는 문맥 한도를 넘는 요청의 앞부분을 말없이 잘라 낸다. 그런 요청이 있었는지
+            # 보려고, 가장 긴 질문의 토큰 수와 "질문 + 답의 몫"이 한도를 넘는 요청의 수를 적는다.
+            asked = [r["prompt_tokens"] or 0 for r in used]
+            limit = load_profiles()[llm["model"]].max_tokens
+            report["llm"]["largest_prompt_tokens"] = max(asked, default=0)
+            report["llm"]["context_tokens"] = CONTEXT_TOKENS
+            report["llm"]["requests_over_context"] = sum(n + limit > CONTEXT_TOKENS for n in asked)
     text = dump(report)
     target = runs_dir / f"{name}.json"
     if args.check:
