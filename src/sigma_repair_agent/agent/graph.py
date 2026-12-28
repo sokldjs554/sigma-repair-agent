@@ -80,12 +80,16 @@ class Options:
     limit: int = MAX_PROPOSALS  # 한 회차에서 받아 볼 수정안의 수
     approval: bool = False  # 채택하기 전에 사람의 승인을 받는가. 평가에서는 끈다
     prompt: int = CURRENT_PROMPT  # 지시문의 판
+    feedback_version: int = fb.CURRENT_FEEDBACK  # 돌려주는 글의 판
 
     def method(self) -> str:
         """실행의 이름에 쓰는 방식 이름. 기본 설정과 다른 것만 이름에 드러난다."""
         name = "retry_blind" if self.feedback is fb.Level.NONE else "agent"
         if self.feedback is fb.Level.OUTCOME:
             name += "_outcome"
+        # 결과를 알려 주지 않는 방식은 돌려주는 글이 판과 무관하게 같다. 이름에 판을 붙이지 않는다.
+        if self.feedback is not fb.Level.NONE and self.feedback_version != fb.CURRENT_FEEDBACK:
+            name += f"_f{self.feedback_version}"
         if self.lookups:
             name += "_lookups"
         if not self.history:
@@ -98,13 +102,17 @@ class Options:
     def from_method(cls, method: str, prompt: int = CURRENT_PROMPT) -> "Options | None":
         """방식 이름에서 설정을 되살린다. 에이전트의 이름이 아니면 None이다."""
         found = re.fullmatch(
-            r"(agent|retry_blind)(_outcome)?(_lookups)?(_nohistory)?(?:_n(\d+))?", method
+            r"(agent|retry_blind)(_outcome)?(?:_f(\d+))?(_lookups)?(_nohistory)?(?:_n(\d+))?",
+            method,
         )
         if found is None:
             return None
-        base, outcome, lookups, nohistory, limit = found.groups()
+        base, outcome, version, lookups, nohistory, limit = found.groups()
         level = fb.Level.NONE if base == "retry_blind" else fb.Level.FULL
+        if version and int(version) not in fb.FEEDBACK_VERSIONS:
+            return None
         options = cls(
+            feedback_version=int(version) if version else fb.CURRENT_FEEDBACK,
             feedback=fb.Level.OUTCOME if outcome else level,
             lookups=bool(lookups),
             history=not nohistory,
@@ -326,8 +334,14 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
         attempt["verdict"] = decision.verdict.value
         attempt["reasons"] = list(decision.reasons)
         attempt["outcome"] = fb.outcome_lines(evidence, result, case.earlier)
+        hints: list[str] = []
         if options.feedback is fb.Level.FULL:
-            attempt["details"] = _details(deps, rule, evidence, state)
+            attempt["details"], hints = _details(deps, rule, evidence, state)
+        if fb.could_not_run(evidence):
+            hint = fb.condition_hint(_condition(rule))
+            hints += [hint] if hint else []
+        if options.feedback_version >= 2:
+            attempt["hints"] = hints  # 1판에서는 돌려주지 않는다
         return {
             "attempts": [*state["attempts"][:-1], attempt],
             "log": [{"step": "execute", "verdict": decision.verdict.value}],
@@ -361,12 +375,20 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
         problems = [
             Problem(ko, en) for ko, en in zip(last["problems"], last["problems_en"], strict=True)
         ]
+        repeat = ""
+        if options.feedback_version >= 2 and last["rule"]:
+            same = [n for n, raw in enumerate(older, start=1) if raw["rule"] == last["rule"]]
+            if same:
+                was_run = older[same[0] - 1]["verdict"] is not None
+                repeat = fb.repeat_note(same[0], was_run)
         text = fb.compose(
             options.feedback,
             problems=problems,
             outcome=last["outcome"],
             details=last["details"],
             older=[_summary(raw) for raw in older],
+            repeat=repeat,
+            hints=last.get("hints", ()),
         )
         # 첫 질문, 가장 최근의 답, 돌려주는 글만 남긴다. 그 앞의 답은 한 줄씩으로 줄여 넣었다.
         system, first = state["messages"][0], state["messages"][1]
@@ -454,10 +476,23 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
     return graph
 
 
-def _details(deps: Deps, rule: str, evidence: Any, state: RoundState) -> list[str]:
-    """`full`에서 더 돌려주는 것: 조건의 부분별 결과와, 수정안이 쓴 필드의 설명."""
+def _condition(rule: str) -> str:
+    try:
+        return str(yaml.safe_load(rule)["detection"].get("condition", ""))
+    except (yaml.YAMLError, KeyError, TypeError, AttributeError):
+        return ""
+
+
+def _details(
+    deps: Deps, rule: str, evidence: Any, state: RoundState
+) -> tuple[list[str], list[str]]:
+    """`full`에서 더 돌려주는 것: 조건의 부분별 결과와, 수정안이 쓴 필드의 설명.
+
+    둘째 값은 부분별 결과에서 나온 안내다(2판). 하나만 준다.
+    """
     bench, case = deps.bench, deps.bench.case
     details: list[str] = []
+    hints: list[str] = []
     target_sha = bench.target[1]
     wanted: list[tuple[str, tuple[str, int]]] = []
     if not evidence.target.detected and case.missed:
@@ -479,6 +514,9 @@ def _details(deps: Deps, rule: str, evidence: Any, state: RoundState) -> list[st
         for title, key in wanted:
             if key in found:
                 details.append(fb.breakdown_text(title, found[key]))
+                hint = fb.group_hint(title, found[key])
+                if hint and not hints:
+                    hints.append(hint)
     # 수정안이 쓴 필드 가운데 첫 질문에 설명이 없던 것을 찾아 붙인다.
     try:
         used = detection_fields(yaml.safe_load(rule))
@@ -492,4 +530,4 @@ def _details(deps: Deps, rule: str, evidence: Any, state: RoundState) -> list[st
     ]
     if docs:
         details.append(fb.field_text(docs))
-    return details
+    return details, hints

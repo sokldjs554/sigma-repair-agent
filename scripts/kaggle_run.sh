@@ -128,6 +128,14 @@ PY
 
 step "4/5 실행"
 mkdir -p "$OUT"
+# 결과를 바꿀 수 있는 코드가 달라진 뒤에 다시 돌리면, 앞서 만든 zip을 덮어쓰지 않고 이름을 바꿔
+# 둔다. 그 안의 결과는 예전 코드로 받은 것이라 새 zip에는 들어가지 않는다.
+ZIP=$OUT/sigma-repair-kaggle-output.zip
+if [ -f "$ZIP" ] && [ "$(cat "$ZIP.code" 2>/dev/null)" != "$CODE" ]; then
+  mv "$ZIP" "$OUT/sigma-repair-kaggle-output.before-$CODE.zip"
+  echo "앞서 만든 결과 파일을 남겨 두었다: $OUT/sigma-repair-kaggle-output.before-$CODE.zip"
+fi
+echo "$CODE" > "$ZIP.code"
 DONE=""
 for model in $MODELS; do
   todo=""   # 아직 돌리지 않은 "방식:숨긴 종류"들

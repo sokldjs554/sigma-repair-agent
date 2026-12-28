@@ -40,8 +40,11 @@ def method_label(method: str) -> str:
         if method.startswith(base + "_") and base in ("agent", "retry_blind"):
             extra = []
             for part in method[len(base) + 1 :].split("_"):
-                proposals = part[1:] if part.startswith("n") and part[1:].isdigit() else ""
-                extra.append(f"수정안 {proposals}번까지" if proposals else SUFFIXES[part])
+                number = part[1:] if part[:1] in ("n", "f") and part[1:].isdigit() else ""
+                if number and part[0] == "f":
+                    extra.append(f"돌려주는 글 {number}판")
+                else:
+                    extra.append(f"수정안 {number}번까지" if number else SUFFIXES[part])
             return f"{label}, {', '.join(extra)}"
     raise KeyError(method)
 

@@ -10,8 +10,9 @@
 
 방식 이름: `rule_based`(규칙 기반), `plain_rag`(일반 RAG, 한 번 묻는다), `agent`(실행 결과를
 돌려주고 다시 쓰게 한다), `retry_blind`(같은 횟수를 묻되 결과는 알려 주지 않는다). 에이전트의
-설정을 바꾼 것은 이름 뒤에 붙는다: `agent_outcome`(부분별 결과를 뺀다), `agent_lookups`(조회
-도구를 준다), `agent_nohistory`, `agent_n2`(수정안을 두 번까지 받는다).
+설정을 바꾼 것은 이름 뒤에 붙는다: `agent_outcome`(부분별 결과를 뺀다), `agent_f1`(돌려주는 글의
+예전 판), `agent_lookups`(조회 도구를 준다), `agent_nohistory`, `agent_n2`(수정안을 두 번까지
+받는다).
 
 `--withhold`에 적은 변형 종류는 그 방식에 알려 주지 않는다(그 종류의 지식을 뺀다).
 
@@ -34,7 +35,6 @@ from pathlib import Path
 
 from baseline import dump
 
-from sigma_repair_agent.agent.feedback import FEEDBACK_VERSION
 from sigma_repair_agent.agent.graph import CONTEXT_TOKENS, Options
 from sigma_repair_agent.agent.routing import route
 from sigma_repair_agent.agent.solver import AgentSolver
@@ -353,7 +353,7 @@ def main() -> int:
             shared = set(load_responses([Path(llm["plain"])]))
             report["agent"] = {
                 "feedback": options.feedback.value,
-                "feedback_version": FEEDBACK_VERSION,
+                "feedback_version": options.feedback_version,
                 "lookups": options.lookups,
                 "history": options.history,
                 "proposals": options.limit,

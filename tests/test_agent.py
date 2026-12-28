@@ -274,6 +274,101 @@ def test_names_of_runs_say_what_differs_from_the_default() -> None:
     assert name(lookups=True, history=False, limit=2) == "agent_lookups_nohistory_n2.tiny-rename"
     assert name(feedback=fb.Level.OUTCOME) == "agent_outcome.tiny-rename"
     assert name(prompt=1) == "agent-p1.tiny-rename"
+    # 돌려주는 글의 예전 판으로 돌린 실행은 이름에 판이 붙는다. 결과를 알려 주지 않는 방식은
+    # 판과 무관하게 같은 글을 보내므로 붙지 않는다.
+    assert name(feedback_version=1) == "agent_f1.tiny-rename"
+    assert name(feedback=fb.Level.OUTCOME, feedback_version=1) == "agent_outcome_f1.tiny-rename"
+    assert name(feedback=fb.Level.NONE, feedback_version=1) == "retry_blind.tiny-rename"
+    for method in ("agent", "agent_f1", "agent_outcome_f1_lookups_n2", "retry_blind", "agent_n3"):
+        assert graph.Options.from_method(method).method() == method  # type: ignore[union-attr]
+    for method in ("agent_f9", "agent_f2", "retry_blind_f1", "plain_rag", "agent_n2_f1"):
+        assert graph.Options.from_method(method) is None
+
+
+# --- 돌려주는 글 2판: 무엇을 고쳐야 하는지 --------------------------------------------------
+
+SAME_GROUP = answer(
+    "  selection_img:\n    'Image|endswith': '\\net.exe'\n"
+    "    'OriginalFileName|endswith': '\\net.exe'\n" + cli("user", "-add") + HELP + COND
+)
+IN_CONDITION = FIXED.replace(
+    "condition: all of selection_* and not 1 of filter_main_*",
+    "condition: selection_img and (CommandLine|contains) and not 1 of filter_main_*",
+)
+
+
+def test_version_2_says_that_entries_of_one_group_are_joined_by_and(tmp_path: Path) -> None:
+    """묶음은 맞지 않았는데 그 안의 조건 하나는 맞았다. 1판에서 가장 흔했던 실패다."""
+    model = Fake(SAME_GROUP, FIXED)
+    run(tmp_path, model, scripted("retry", "adopt"))
+    told = model.requests[1].messages[-1].content
+    assert "- selection_img: no match\n  - Image|endswith: match\n" in told
+    assert (
+        "On missed event 1: in `selection_img`, `Image|endswith` matched but "
+        "`OriginalFileName|endswith` did not." in told
+    )
+    assert "joined by AND" in told and "`(selection_img or selection_img_alt)`" in told
+    # 묶음이 통째로 맞지 않은 것뿐이면(안의 조건이 따로 보이지 않으면) 이 안내는 붙지 않는다.
+    model = Fake(STILL, FIXED)
+    run(tmp_path / "plain", model, scripted("retry", "adopt"))
+    assert "joined by AND" not in model.requests[1].messages[-1].content
+
+
+def test_version_2_says_what_a_condition_may_contain(tmp_path: Path) -> None:
+    assert IN_CONDITION != FIXED
+    model = Fake(IN_CONDITION, FIXED)
+    result = run(tmp_path, model, scripted("retry", "adopt"))
+    assert result.rounds[0].attempts[0].decision.verdict.value == "reject"  # type: ignore[union-attr]
+    told = model.requests[1].messages[-1].content
+    assert "- The detection could not be run: " in told
+    assert "Your condition is `selection_img and (CommandLine|contains) and not" in told
+    assert "belongs inside a group, never in the condition" in told
+    # 다른 이유로 실행되지 않은 룰에는 붙지 않는다.
+    assert fb.condition_hint("selection and not filter") is None
+
+
+def test_version_2_says_when_the_same_detection_comes_back(tmp_path: Path) -> None:
+    model = Fake(STILL, LOSES, STILL, "no yaml here", FIXED)
+    run(tmp_path, model, scripted("retry", "retry", "retry", "retry", "adopt"), Options(limit=5))
+    told = [r.messages[-1].content for r in model.requests[1:]]
+    assert "exactly the same detection" not in told[0] + told[1] + told[3]
+    assert "Your last answer has exactly the same detection as your answer 1." in told[2]
+    assert "It was already run, so its result is the same." in told[2]
+    # 실행하지 못한 답을 또 낸 경우에는 실행했다고 말하지 않는다.
+    model = Fake(BAD_CITE, BAD_CITE, FIXED)
+    run(tmp_path / "check", model, scripted("retry", "retry", "adopt"))
+    again = model.requests[2].messages[-1].content
+    assert "the same detection as your answer 1. It failed the same way." in again
+
+
+def test_version_1_still_sends_what_it_always_sent(tmp_path: Path) -> None:
+    """1판으로 받아 둔 응답을 재생하려면, 1판의 글이 한 글자도 달라지면 안 된다."""
+    old = Options(feedback_version=1)
+    for name, answers in (("group", (SAME_GROUP,)), ("cond", (IN_CONDITION,)), ("same", (STILL,))):
+        model = Fake(*answers, *answers, FIXED)
+        run(tmp_path / name, model, scripted("retry", "retry", "adopt"), old)
+        sent = "\n".join(r.messages[-1].content for r in model.requests[1:])
+        for words in ("joined by AND", "Your condition is", "exactly the same detection"):
+            assert words not in sent
+    # 2판에 더한 것은 문단 단위다. 그 문단을 빼면 1판의 글과 같다.
+    new_model, old_model = Fake(SAME_GROUP, FIXED), Fake(SAME_GROUP, FIXED)
+    run(tmp_path / "new", new_model, scripted("retry", "adopt"))
+    run(tmp_path / "old", old_model, scripted("retry", "adopt"), old)
+    new_text = new_model.requests[1].messages[-1].content.split("\n\n")
+    old_text = old_model.requests[1].messages[-1].content.split("\n\n")
+    assert [
+        part for part in new_text if not part.startswith("On missed event 1: in `selection_img`")
+    ] == old_text
+
+
+def test_the_blind_control_sends_the_same_request_under_both_versions(tmp_path: Path) -> None:
+    keys = []
+    for version in fb.FEEDBACK_VERSIONS:
+        model = Fake(STILL, FIXED)
+        options = Options(feedback=fb.Level.NONE, feedback_version=version)
+        run(tmp_path / str(version), model, scripted("retry", "adopt"), options)
+        keys.append([r.key() for r in model.requests])
+    assert keys[0] == keys[1]
 
 
 # --- 조건의 부분별 결과 -----------------------------------------------------------------------
