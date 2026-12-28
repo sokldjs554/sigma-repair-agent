@@ -8,6 +8,7 @@
 """
 
 import dataclasses
+import json
 from pathlib import Path
 
 import pytest
@@ -156,6 +157,26 @@ def test_lookups_do_not_count_as_proposals(tmp_path: Path) -> None:
     (trace,) = run(tmp_path, model, Options(lookups=True)).rounds
     assert len(trace.attempts) == MAX_PROPOSALS and len(model.requests) == 6
     assert steps(trace).count("lookup") == 2 and trace.ending.startswith("hold")
+
+
+def test_the_model_can_count_field_values_before_it_answers(tmp_path: Path) -> None:
+    """사용자가 구현한 두 가지(U4 `route`, U5 `field_values`)로 한 회차를 끝까지 돈다."""
+    model = Fake(
+        lookup("field_values", logset="synthetic", field="CommandLine", contains="NET", limit=2),
+        lookup("field_values", logset="synthetic", field="User"),
+        FIXED,
+    )
+    (trace,) = run(tmp_path, model, Options(lookups=True)).rounds
+    assert trace.outcome.adopted
+    assert [(e["tool"], e["ok"]) for e in trace.log if e["step"] == "lookup"] == [
+        ("field_values", True),
+        ("field_values", False),
+    ]
+    told = [json.loads(m.content) for m in model.requests[-1].messages if m.role == "tool"]
+    assert told[0]["events"] == sum(v["count"] for v in told[0]["values"]) > 0
+    assert all("net" in v["value"].lower() for v in told[0]["values"])
+    # 계정 이름은 도구로도 읽을 수 없다.
+    assert told[1]["error"].startswith("not_allowed")
 
 
 def test_a_round_that_was_not_fixed_does_not_stop_the_next_round(tmp_path: Path) -> None:

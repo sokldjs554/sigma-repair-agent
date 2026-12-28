@@ -50,11 +50,13 @@ Kaggle이 잘 되지 않을 때 쓴다. 같은 스크립트를 돌리고, 결과
 - **코드가 바뀐 뒤에 다시 돌려도 앞서 만든 zip은 남는다.** 덮어쓰지 않고 `sigma-repair-kaggle-output.before-<코드 지문>.zip`으로 이름을 바꿔 둔다.
 - **저장소에 이미 올라온 결과는 다시 돌리지 않는다.** `reports/llm/`과 `reports/runs/`에 그 조건의 파일이 있으면 건너뛴다.
 
-무엇을 돌릴지는 실행 칸의 환경 변수로 정한다. 지금 노트북의 실행 칸은 4단계의 두 방식을 `qwen3-14b`로 돌린다.
+무엇을 돌릴지는 실행 칸의 환경 변수로 정한다. 지금 노트북의 실행 칸은 조회 도구를 준 에이전트(`agent_lookups`)를 `qwen3-14b`로 한 조건만 돌린다.
 
 ```bash
-METHODS="agent retry_blind" MODELS=qwen3-14b bash scripts/kaggle_run.sh
+METHODS="agent_lookups" CONDITIONS="-" MODELS=qwen3-14b bash scripts/kaggle_run.sh
 ```
+
+`agent_lookups`는 `agent`에 읽기 전용 조회 도구 셋을 더 준 것이다. 한 조건만 먼저 돌리는 것은, 모델이 도구를 부르지 않으면 나머지 조건을 돌릴 이유가 없기 때문이다. 앞서 돌린 두 방식은 `METHODS="agent retry_blind"`이고 `CONDITIONS`를 빼면 다섯 조건을 모두 돈다.
 
 `agent`는 실행 결과를 돌려주고 다시 고치게 하는 방식이다. 돌려주는 글은 지금 2판이고, 1판으로 다시 돌리려면 `agent_f1`이라고 적는다. `retry_blind`는 결과를 알려 주지 않고 같은 횟수만 다시 묻는 비교 대상이다([`agent.md`](agent.md)). 두 방식 모두 첫 질문은 일반 RAG와 같아서, 저장소에 있는 일반 RAG의 답을 그대로 쓰고 그 뒤의 질문만 새로 묻는다.
 
