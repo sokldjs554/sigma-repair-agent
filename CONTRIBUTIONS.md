@@ -73,6 +73,7 @@
 | 4 | LLM 연결 계층에 도구 호출 추가, 실행 스크립트 연결, `docs/agent.md` | Claude | 도구를 쓰지 않는 요청의 열쇠는 그대로라 저장한 응답을 그대로 쓴다 |
 | 4 | U4 분기 함수 구현과 그 기준(`agent/routing.py`의 `route`): 채택 판정이 아니면 상한까지 다시 쓰게 한다, 실행하지 못한 답과 같은 답도 한 번으로 센다, 보류로 끝날 때는 가장 나중의 보류 판정을 보여 준다 | 사용자 | 테스트 8개 통과. 일찍 멈출지는 5단계의 기록을 보고 정하기로 함 |
 | 4 | 사용자의 분기 함수로 그래프 전체를 도는 테스트(`tests/test_agent_routing.py`), 보류 때 보여 줄 수정안의 번호를 회차 기록에 남기는 것 | Claude | 모델만 가짜다 |
+| 4 | 무료 GPU 노트북에서 에이전트 실행(연습용), 결과 파일 전달 | 사용자 | 받은 응답으로 재생해 노트북의 결과와 같은지 확인한 것, 회차별 분석(`scripts/count_agent_rounds.py`)은 Claude |
 | 4 | U4와 U5의 인터페이스, 성질 테스트, 과제 카드 (`agent/routing.py`, `tools/field_values.py`의 자료형, `tests/test_routing.py`, `tests/test_field_values.py`, `docs/tasks/U4.md`, `docs/tasks/U5.md`) | Claude | 테스트가 풀 수 있는 것인지는 Claude가 임시 구현으로 확인하고 그 구현은 버렸다. 저장소에 넣지 않았고 사용자에게 보이지 않았다 |
 
 ## 사용자 과제
