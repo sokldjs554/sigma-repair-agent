@@ -113,6 +113,42 @@ def endings(split: str, runs: dict) -> list[str]:
     return lines
 
 
+def conditions(split: str, runs: dict) -> list[str]:
+    """조건마다, 처음에 놓친 회차 가운데 채택되고 채점 로그까지 전부 잡은 회차."""
+    kinds = sorted({withheld for _, withheld in runs if withheld})
+    if not kinds:
+        return []
+    names = ["숨긴 것 없음"] + [f"숨김: {LABELS[k[0]]}" for k in kinds]
+    lines = [
+        f"**{SPLITS[split]}, 조건마다: 채점 로그까지 전부 잡은 회차 / 처음에 놓친 회차**",
+        "",
+        "| 방식 | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(names),
+    ]
+    for method in dict.fromkeys(method for method, _ in runs):
+        cells = []
+        for withheld in [(), *kinds]:
+            report = runs.get((method, withheld))
+            if report is None:
+                cells.append("돌리지 않았다")
+                continue
+            missed = [
+                rnd
+                for item in report["items"].values()
+                for rnd in item["rounds"]
+                if not rnd["first_hit"]
+            ]
+            fixed = sum(_ending(rnd) == ENDINGS[0] for rnd in missed)
+            cells.append(f"{fixed}/{len(missed)}")
+        lines.append(f"| {method} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "분모가 방식마다 다른 것은, 앞 회차에서 채택된 수정이 다르면 뒤 회차를 처음에 놓치는지도 "
+        "달라지기 때문이다. 종류를 숨기면 그 종류의 지식(규칙, 수정 노트)을 그 방식에 주지 않는다.",
+    ]
+    return lines
+
+
 def usage(split: str, runs: dict) -> list[str]:
     """LLM을 쓴 실행의 호출 수와 시간."""
     rows = [(k, r) for k, r in runs.items() if "llm" in r and not k[1]]
@@ -254,6 +290,7 @@ def render() -> str:
             summary(split, runs, evalset, variants, benign),
             rotation(split, runs, evalset),
             endings(split, runs),
+            conditions(split, runs),
             adopted(split, runs),
             usage(split, runs),
         ):
