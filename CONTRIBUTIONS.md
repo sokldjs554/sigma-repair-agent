@@ -63,6 +63,7 @@
 | 3 | Kaggle·Colab 실행 스크립트와 노트북(`scripts/kaggle_run.sh`, `notebooks/kaggle_run.ipynb`, `notebooks/colab_run.ipynb`), `docs/kaggle.md` | Claude | Kaggle·Colab에서 실행하는 것은 사용자 |
 | 3 | 무료 GPU 노트북에서 두 모델 실행(연습용, 다섯 조건씩 열 가지를 지시문 1판과 2판으로 한 번씩), 결과 파일 전달 | 사용자 | 받은 응답으로 재생해 노트북의 결과와 같은지 확인한 것, 실패 원인을 읽은 것은 Claude |
 | 3 | 지시문의 판 관리(1판 보존, 2판 작성), 1판 결과의 실패 원인 분석 | Claude | |
+| 3 | 결정: 다음 단계의 모델은 Qwen3-14B로 한다 | 사용자 | Claude가 두 모델의 연습용 결과를 보이고 제안 |
 | 3 | 결정: 지시문의 답 형식 설명을 한 번 다듬고 고정한다 | 사용자 | Claude가 1판의 실패 내역을 보이고 제안. 그대로 두는 안도 함께 냄 |
 | 3 | 결정: 모델은 Kaggle의 무료 GPU에서 돌린다 | 사용자 | 개발 장비 사양을 보고 사용자가 정함. Claude가 후보 모델 둘을 제안 |
 | 2 | U2의 인터페이스와 성질 테스트 (`sigma_repair_agent.scoring`의 자료형, `tests/test_scoring.py`) | Claude | |
