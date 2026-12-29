@@ -1,0 +1,13 @@
+commit: 32bf0af310be296de5be96c47dbe6770f656bd2b
+code: a88bf30066dc
+date_utc: 2026-12-29T14:19:40Z
+ollama: ollama version is 0.40.26
+methods: agent_nosearch agent_nohistory
+models: qwen3-14b
+conditions: - rename relocate option_char quote_insert
+context_length: 16384
+finished: agent_nosearch-c2.qwen3-14b agent_nohistory-c2.qwen3-14b agent_nohistory-c2.qwen3-14b-rename agent_nohistory-c2.qwen3-14b-relocate agent_nohistory-c2.qwen3-14b-option_char agent_nohistory-c2.qwen3-14b-quote_insert
+--- gpu
+name, memory.total [MiB], driver_version
+Tesla T4, 15360 MiB, 580.178.04
+Tesla T4, 15360 MiB, 580.178.04

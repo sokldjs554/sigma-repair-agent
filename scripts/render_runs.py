@@ -173,7 +173,7 @@ def _tally(reports: list[dict]) -> tuple[int, int, int, int]:
     return len(missed), ends[ENDINGS[0]], ends[ENDINGS[1]], asked
 
 
-def retries(split: str, changed: dict[tuple[str, tuple[str, ...]], dict]) -> list[str]:
+def retries(split: str, changed: dict[tuple[str, str, tuple[str, ...]], dict]) -> list[str]:
     """다시 묻는 횟수의 상한을 0~3번으로 바꿔 돌린 결과. 다섯 조건을 더한다."""
     models = sorted({model for model, _, _ in changed})
     lines: list[str] = []
@@ -210,6 +210,31 @@ def retries(split: str, changed: dict[tuple[str, tuple[str, ...]], dict]) -> lis
             "",
         ]
     return lines[:-1]
+
+
+def switched_off(split: str, changed: dict[tuple[str, str, tuple[str, ...]], dict]) -> list[str]:
+    """에이전트에서 한 가지를 끈 실행을, 같은 조건의 켠 실행과 나란히 놓는다."""
+    lines: list[str] = []
+    names = {"agent_nosearch": "찾아온 자료", "agent_nohistory": "앞 회차의 진단"}
+    for (model, method, kind), off in sorted(changed.items(), key=lambda x: (x[0][1], x[0][2])):
+        on = changed.get((model, "agent", kind))
+        if method not in names or on is None:
+            continue
+        cells = [names[method], LABELS[kind[0]] + " 숨김" if kind else "숨긴 것 없음"]
+        for report in (on, off):
+            total, good, bad, asked = _tally([report])
+            cells.append(f"{good}/{total} | {bad} | {asked}")
+        lines.append("| " + " | ".join(cells) + " |")
+    if not lines:
+        return []
+    return [
+        f"**{SPLITS[split]}, 에이전트에서 한 가지를 껐을 때**",
+        "",
+        "| 끈 것 | 조건 | 켬: 채점 로그까지 잡음 | 채택, 채점 로그는 놓침 | 받은 수정안"
+        " | 끔: 채점 로그까지 잡음 | 채택, 채점 로그는 놓침 | 받은 수정안 |",
+        "|---|---|---|---|---|---|---|---|",
+        *lines,
+    ]
 
 
 def usage(split: str, runs: dict) -> list[str]:
@@ -365,6 +390,7 @@ def render() -> str:
             endings(split, runs),
             conditions(split, runs),
             retries(split, now),
+            switched_off(split, now),
             adopted(split, runs),
             usage(split, runs),
         ):
