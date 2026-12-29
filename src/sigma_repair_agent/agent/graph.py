@@ -82,6 +82,8 @@ class Options:
     # 설정이다: 넷째부터 말없이 버렸다. 그때 받은 응답을 재생하려고 남겨 두었다.
     per_turn: int | None = None
     history: bool = True  # 같은 룰에서 앞 회차에 채택된 수정의 진단을 알려 주는가
+    # 찾아온 자료(기법 설명, 필드 사전, 수정 노트, 비슷한 룰)를 주는가. 끄면 룰과 로그만 준다.
+    search: bool = True
     limit: int = MAX_PROPOSALS  # 한 회차에서 받아 볼 수정안의 수
     approval: bool = False  # 채택하기 전에 사람의 승인을 받는가. 평가에서는 끈다
     prompt: int = CURRENT_PROMPT  # 지시문의 판
@@ -99,6 +101,8 @@ class Options:
             name += "_lookups" + (f"_t{self.per_turn}" if self.per_turn else "")
         if not self.history:
             name += "_nohistory"
+        if not self.search:
+            name += "_nosearch"
         if self.limit != MAX_PROPOSALS:
             name += f"_n{self.limit}"
         return name
@@ -108,12 +112,12 @@ class Options:
         """방식 이름에서 설정을 되살린다. 에이전트의 이름이 아니면 None이다."""
         found = re.fullmatch(
             r"(agent|retry_blind)(_outcome)?(?:_f(\d+))?(_lookups)?(?:_t(\d+))?"
-            r"(_nohistory)?(?:_n(\d+))?",
+            r"(_nohistory)?(_nosearch)?(?:_n(\d+))?",
             method,
         )
         if found is None:
             return None
-        base, outcome, version, lookups, per_turn, nohistory, limit = found.groups()
+        base, outcome, version, lookups, per_turn, nohistory, nosearch, limit = found.groups()
         level = fb.Level.NONE if base == "retry_blind" else fb.Level.FULL
         if version and int(version) not in fb.FEEDBACK_VERSIONS:
             return None
@@ -123,6 +127,7 @@ class Options:
             lookups=bool(lookups),
             per_turn=int(per_turn) if per_turn else None,
             history=not nohistory,
+            search=not nosearch,
             limit=int(limit) if limit else MAX_PROPOSALS,
             prompt=prompt,
         )
@@ -136,7 +141,7 @@ class Deps:
     bench: Bench
     client: ChatClient
     profile: ModelProfile
-    knowledge: Knowledge  # 숨기는 종류의 자료는 이미 빠져 있다
+    knowledge: Knowledge  # 숨기는 종류의 자료는 이미 빠져 있다. 검색을 껐으면 비어 있다
     options: Options
     scope: Scope | None = None  # 조회 도구가 닿을 수 있는 것. 조회를 켰을 때만 쓴다
     route: Callable[[Sequence[Attempt], int], Routing] = route

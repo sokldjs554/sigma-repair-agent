@@ -56,7 +56,8 @@ class AgentSolver:
         self.withheld = frozenset(withheld)
         self.name = method_name(self.options.method(), profile, self.withheld, self.options.prompt)
         self._client, self._profile, self._route = client, profile, route
-        self._knowledge = knowledge.without(self.withheld)
+        search = self.options.search
+        self._knowledge = knowledge.without(self.withheld) if search else Knowledge(())
         self._saver: BaseCheckpointSaver[Any]
         if checkpoints is None:
             self._saver = InMemorySaver()

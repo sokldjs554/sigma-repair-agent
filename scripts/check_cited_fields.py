@@ -20,7 +20,8 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_copied_values import BENIGN, SIGMA
-from run_method import CACHE, RUNS, make_fixer, plain_rag_answers
+from run_method import CACHE, RUNS, earlier_answers, make_fixer, plain_rag_answers
+from stored_runs import counted_reports
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, load
 from sigma_repair_agent.repair.copied import _entries
@@ -73,8 +74,6 @@ def look(job: tuple[str, str]) -> list[dict[str, Any]]:
     report = json.loads((RUNS / name).read_text(encoding="utf-8"))
     item = next(i for i in load().split("dev") if i.id == item_id)
     criteria = report.get("criteria", 1)
-    # 1판의 실행과 일반 RAG에서 같은 요청을 이미 물었으면 그 답을 쓴다(run_method와 같다).
-    first = name.replace("-c2", "").replace(".json", ".jsonl")
     llm: dict[str, Any] = {
         "model": report["model"]["name"],
         "prompt": report["prompt_version"],
@@ -85,7 +84,7 @@ def look(job: tuple[str, str]) -> list[dict[str, Any]]:
         "attack": str(CACHE / "attack-stix" / "enterprise-attack-20.2.json"),
     }
     llm["plain"] = str(plain_rag_answers(llm, "dev", criteria))
-    llm["before"] = [str(plain_rag_answers(llm, "dev")), str(ANSWERS / first)]
+    llm["before"] = earlier_answers(report["method"], llm, "dev")
     fixer, _ = make_fixer(report["method"], report["withheld"], llm, item_id)
     watching = Watching(fixer if isinstance(fixer, Solver) else LoopSolver(fixer))
     out = CACHE / "cited" / f"{name}.{item_id}"
@@ -104,7 +103,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="커밋된 보고서와 비교만 한다")
     args = parser.parse_args()
     jobs = []
-    for path in sorted(RUNS.glob("*.dev.json")):
+    for path in counted_reports():
         if path.name.startswith(("agent", "plain_rag")):
             items = json.loads(path.read_text(encoding="utf-8"))["items"]
             jobs += [

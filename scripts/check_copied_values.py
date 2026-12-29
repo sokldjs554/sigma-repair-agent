@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from run_method import CACHE, RUNS, make_fixer, plain_rag_answers
+from stored_runs import counted_reports
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, load
 from sigma_repair_agent.repair.episode import Bench, LoopSolver, Solved, Solver, prepare, run_item
@@ -121,7 +122,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="커밋된 보고서와 비교만 한다")
     args = parser.parse_args()
     jobs = []
-    for path in sorted(RUNS.glob("*.dev.json")):
+    for path in counted_reports():
         report = json.loads(path.read_text(encoding="utf-8"))
         if report.get("criteria", 1) != 1:
             continue  # 이 검사를 이미 켜고 돌린 실행이다

@@ -10,6 +10,8 @@ import itertools
 import json
 from collections import Counter
 
+from stored_runs import counted_reports
+
 from sigma_repair_agent.evalset.model import ROOT
 
 RUNS = ROOT / "reports" / "runs"
@@ -121,7 +123,7 @@ def lookups(report: dict, answers: list[dict]) -> list[str]:  # type: ignore[typ
 
 def main() -> int:
     totals: dict[str, Counter[str]] = {}
-    for path in sorted(RUNS.glob("*.dev.json")):
+    for path in counted_reports():
         report = json.loads(path.read_text(encoding="utf-8"))
         if "agent" not in report:
             continue

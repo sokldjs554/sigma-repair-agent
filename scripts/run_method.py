@@ -12,8 +12,8 @@
 돌려주고 다시 쓰게 한다), `retry_blind`(같은 횟수를 묻되 결과는 알려 주지 않는다). 에이전트의
 설정을 바꾼 것은 이름 뒤에 붙는다: `agent_outcome`(부분별 결과를 뺀다), `agent_f1`(돌려주는 글의
 예전 판), `agent_lookups`(조회 도구를 준다), `agent_lookups_t3`(답
-하나에서 조회를 셋까지만 실행하던 첫 실행의 설정), `agent_nohistory`, `agent_n2`(수정안을 두 번까지
-받는다).
+하나에서 조회를 셋까지만 실행하던 첫 실행의 설정), `agent_nohistory`(앞 회차의 수정을 알려 주지
+않는다), `agent_nosearch`(찾아온 자료를 주지 않는다), `agent_n2`(수정안을 두 번까지 받는다).
 
 `--criteria`는 채택 기준의 판이다. 2판(지금)은 놓친 이벤트에서 옮겨 적은 값이 있는 수정을 보류한다.
 1판은 그 검사가 생기기 전의 기준이고, 그때 돌린 실행을 재생할 때만 쓴다. 2판으로 돌린 실행은
@@ -35,6 +35,7 @@ import json
 import os
 import sqlite3
 import sys
+from dataclasses import replace
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -97,6 +98,27 @@ def plain_rag_answers(llm: dict, split: str, criteria: int = 1) -> Path:
     """같은 모델, 같은 조건으로 일반 RAG가 받아 둔 응답의 파일."""
     name = run_name("plain_rag", llm["withheld"], llm, criteria)
     return Path(llm["stored"]).parent / f"{name}.{split}.jsonl"
+
+
+def earlier_answers(method: str, llm: dict, split: str) -> list[str]:
+    """이 실행보다 먼저 받아 둔 답의 파일들. 같은 질문은 다시 묻지 않고 그 답을 쓴다.
+
+    그래야 두 실행의 차이가 바꾼 것에서만 난다. 기준만 다른 1판의 실행이 그렇고, 에이전트에서 이력,
+    검색, 횟수만 바꾼 실행이 그렇다. 뒤에 있는 파일의 답이 앞선다.
+    """
+    folder = Path(llm["stored"]).parent
+    methods = []
+    options = Options.from_method(method, llm["prompt"])
+    if options is not None:
+        full = replace(options, limit=Options().limit)
+        for whole in (replace(full, history=True, search=True), full):
+            if whole != options and (whole.method(), 1) not in methods:
+                methods += [(whole.method(), 1), (whole.method(), 2)]
+    names = [run_name(m, llm["withheld"], llm, c) for m, c in [*methods, (method, 1)]]
+    return [
+        str(plain_rag_answers(llm, split)),
+        *(str(folder / f"{name}.{split}.jsonl") for name in names),
+    ]
 
 
 def make_fixer(
@@ -245,6 +267,9 @@ def main() -> int:
     llm = None
     runs_dir, responses_dir = RUNS, RESPONSES
     options = Options.from_method(args.method, args.prompt)
+    if options is not None and not options.search and args.withhold:
+        print("찾아온 자료를 주지 않는 방식에는 숨길 자료가 없다", file=sys.stderr)
+        return 2
     if args.method not in ("rule_based", "plain_rag") and options is None:
         print(f"모르는 방식: {args.method}", file=sys.stderr)
         return 2
@@ -288,14 +313,7 @@ def main() -> int:
             "attack": str(args.attack),
         }
         llm["plain"] = str(plain_rag_answers(llm, args.split, args.criteria))
-        # 기준만 다른 1판의 실행에서 같은 요청을 이미 물었으면 그 답을 쓴다. 그래야 두 판의 차이가
-        # 기준에서만 난다.
-        llm["before"] = [
-            str(plain_rag_answers(llm, args.split)),
-            str(
-                responses_dir / f"{run_name(args.method, args.withhold, llm, 1)}.{args.split}.jsonl"
-            ),
-        ]
+        llm["before"] = earlier_answers(args.method, llm, args.split)
         leaks = check_knowledge(knowledge(llm["sigma"], llm["attack"]), evalset)
         if leaks:
             print("\n".join(leaks), file=sys.stderr)
@@ -385,6 +403,7 @@ def main() -> int:
                 "feedback_version": options.feedback_version,
                 "lookups": options.lookups,
                 "history": options.history,
+                **({} if options.search else {"search": False}),
                 "proposals": options.limit,
             }
             # 일반 RAG와 같은 질문이라 그 답을 그대로 쓴 호출의 수

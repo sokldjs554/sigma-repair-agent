@@ -323,7 +323,15 @@ def test_names_of_runs_say_what_differs_from_the_default() -> None:
     assert name(feedback_version=1) == "agent_f1.tiny-rename"
     assert name(feedback=fb.Level.OUTCOME, feedback_version=1) == "agent_outcome_f1.tiny-rename"
     assert name(feedback=fb.Level.NONE, feedback_version=1) == "retry_blind.tiny-rename"
-    for method in ("agent", "agent_f1", "agent_outcome_f1_lookups_n2", "retry_blind", "agent_n3"):
+    for method in (
+        "agent",
+        "agent_f1",
+        "agent_outcome_f1_lookups_n2",
+        "retry_blind",
+        "agent_n3",
+        "agent_nosearch",
+        "agent_nohistory_nosearch_n1",
+    ):
         assert graph.Options.from_method(method).method() == method  # type: ignore[union-attr]
     for method in ("agent_f9", "agent_f2", "retry_blind_f1", "plain_rag", "agent_n2_f1"):
         assert graph.Options.from_method(method) is None
@@ -723,3 +731,19 @@ def test_an_agent_run_can_be_replayed_from_the_stored_answers(tmp_path: Path) ->
             scripted("retry"),
             Options(feedback=fb.Level.OUTCOME, lookups=True),
         )
+
+
+def test_without_search_no_reference_material_reaches_the_model(tmp_path: Path) -> None:
+    def asked(name: str, options: Options) -> str:
+        model = Fake(*[LOSES] * 4)
+        (tmp_path / name).mkdir()
+        run(tmp_path / name, model, scripted("retry", "retry", "retry", "hold"), options)
+        return "\n".join(m.content for r in model.requests for m in r.messages if m.role == "user")
+
+    texts = [doc.text for doc in knowledge().docs]
+    given = asked("with", Options())
+    assert "## Reference material" in given
+    assert any(text in given for text in texts)
+    without = asked("without", Options(search=False))
+    assert "## Reference material" not in without
+    assert not any(text in without for text in texts)

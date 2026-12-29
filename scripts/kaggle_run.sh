@@ -9,7 +9,8 @@
 # 하다 만 조건은 이미 받은 응답을 다시 묻지 않고 이어서 한다.
 #
 # 바꿀 수 있는 값(환경 변수):
-#   METHODS     돌릴 방식들                      (기본: "plain_rag". 에이전트는 "agent retry_blind")
+#   METHODS     돌릴 방식들                      (기본: "plain_rag". 에이전트는 "agent retry_blind",
+#               한 가지만 끈 것은 "agent_nosearch agent_nohistory")
 #   MODELS      돌릴 모델들                      (기본: "qwen3-14b phi-4")
 #   CONDITIONS  숨길 변형 종류들. "-"는 숨기지 않음 (기본: "- rename relocate option_char quote_insert")
 #   OUT         결과 zip을 둘 폴더                (기본: /kaggle/working, 없으면 현재 폴더)
@@ -144,6 +145,8 @@ for model in $MODELS; do
   todo=""   # 아직 돌리지 않은 "방식:숨긴 종류"들
   for method in $METHODS; do
     for kind in $CONDITIONS; do
+      # 찾아온 자료를 주지 않는 방식에는 숨길 자료가 없어 조건이 하나뿐이다.
+      case "$method:$kind" in *_nosearch*:-) ;; *_nosearch*) continue ;; esac
       if finished "$(run_name "$method" "$model" "$kind")"; then
         echo "--- $method, $model, 숨긴 종류: $kind: 이미 끝났다. 건너뛴다"
         DONE="$DONE $(run_name "$method" "$model" "$kind")"

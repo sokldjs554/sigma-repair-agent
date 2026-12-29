@@ -9,6 +9,7 @@ import sys
 from collections import Counter
 
 from render_baseline import BENIGN, LABELS, SPLITS, VARIANTS, _rate
+from stored_runs import ONE_CHANGED
 
 from sigma_repair_agent.evalset.model import ROOT, load
 from sigma_repair_agent.evalset.outcomes import human_rule_outcomes, outcomes_of_run
@@ -30,6 +31,7 @@ SUFFIXES = {
     "outcome": "부분별 결과 없이",
     "lookups": "조회 도구를 줌",
     "nohistory": "앞 회차의 진단 없이",
+    "nosearch": "찾아온 자료 없이",
 }
 
 
@@ -155,6 +157,59 @@ def conditions(split: str, runs: dict) -> list[str]:
         "달라지기 때문이다. 종류를 숨기면 그 종류의 지식(규칙, 수정 노트)을 그 방식에 주지 않는다.",
     ]
     return lines
+
+
+def _tally(reports: list[dict]) -> tuple[int, int, int, int]:
+    """처음에 놓친 회차, 채점 로그까지 잡은 회차, 채택됐지만 놓친 회차, 받은 수정안의 수."""
+    missed = [
+        rnd
+        for report in reports
+        for item in report["items"].values()
+        for rnd in item["rounds"]
+        if not rnd["first_hit"]
+    ]
+    ends = Counter(_ending(rnd) for rnd in missed)
+    asked = sum(len(rnd["attempts"]) for rnd in missed)
+    return len(missed), ends[ENDINGS[0]], ends[ENDINGS[1]], asked
+
+
+def retries(split: str, changed: dict[tuple[str, tuple[str, ...]], dict]) -> list[str]:
+    """다시 묻는 횟수의 상한을 0~3번으로 바꿔 돌린 결과. 다섯 조건을 더한다."""
+    models = sorted({model for model, _, _ in changed})
+    lines: list[str] = []
+    for model in models:
+        names = {
+            0: ("agent_n1",),
+            1: ("agent_n2", "retry_blind_n2"),
+            2: ("agent_n3", "retry_blind_n3"),
+            3: ("agent", "retry_blind"),
+        }
+        kinds = sorted({k for m, method, k in changed if m == model and method == "agent"})
+        if not all((model, n, k) in changed for row in names.values() for n in row for k in kinds):
+            continue
+        lines += [
+            f"**{SPLITS[split]}, 다시 묻는 횟수를 바꿨을 때 ({model}, 조건 {len(kinds)}개의 합)**",
+            "",
+            "| 다시 묻기 | 결과를 알려 줌: 채점 로그까지 잡음 | 채택, 채점 로그는 놓침"
+            " | 받은 수정안 | 알려 주지 않음: 채점 로그까지 잡음"
+            " | 채택, 채점 로그는 놓침 | 받은 수정안 |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for again, row in names.items():
+            cells = []
+            for method in row:
+                total, good, bad, asked = _tally([changed[(model, method, k)] for k in kinds])
+                cells.append(f"{good}/{total} | {bad} | {asked}")
+            if len(cells) == 1:
+                cells *= 2  # 한 번만 물으면 두 방식이 같다
+            lines.append(f"| {again}번까지 | " + " | ".join(cells) + " |")
+        lines += [
+            "",
+            "'결과를 알려 줌'이 에이전트다. 첫 답은 두 방식이 같다. 다섯 조건은 같은 문항을 다르게 "
+            "돌린 것이라 서로 독립이 아니다. 그래서 합계에 구간을 붙이지 않는다.",
+            "",
+        ]
+    return lines[:-1]
 
 
 def usage(split: str, runs: dict) -> list[str]:
@@ -288,9 +343,19 @@ def render() -> str:
     benign = json.loads(BENIGN.read_text(encoding="utf-8"))
     body: list[str] = []
     for split in SPLITS:
-        runs = _load(split)
-        if not runs:
+        every = _load(split)
+        if not every:
             continue
+        # 한 가지만 바꾼 실행은 전체 표에 넣지 않고 원인 분리 표에만 넣는다.
+        runs = {k: r for k, r in every.items() if not ONE_CHANGED.search(r["method"])}
+        # 원인 분리는 지금 기준(2판)과 지금 지시문으로 돌린 실행으로만 한다.
+        now = {
+            (r["model"]["name"], r["method"], tuple(r["withheld"])): r
+            for r in every.values()
+            if "model" in r
+            and r.get("criteria", 1) == 2
+            and r.get("prompt_version", CURRENT_PROMPT) == CURRENT_PROMPT
+        }
         locks = {r["evalset_sha256"] for r in runs.values()} | {variants["evalset_sha256"]}
         if len(locks) != 1:
             raise SystemExit("the runs and the baseline were made from different evalsets")
@@ -299,6 +364,7 @@ def render() -> str:
             rotation(split, runs, evalset),
             endings(split, runs),
             conditions(split, runs),
+            retries(split, now),
             adopted(split, runs),
             usage(split, runs),
         ):

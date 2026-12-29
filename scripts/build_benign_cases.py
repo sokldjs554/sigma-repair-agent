@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_copied_values import BENIGN, SIGMA
 from run_method import CACHE, RUNS, make_fixer, plain_rag_answers
+from stored_runs import counted_reports
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, load
 from sigma_repair_agent.repair.episode import Bench, LoopSolver, Solved, Solver, prepare, run_item
@@ -72,7 +73,7 @@ def noisy_repairs() -> list[tuple[str, str, str]]:
     """정상 로그에 새로 걸린 수정안. 문항마다 (실행, 문항, 룰의 해시) 하나."""
     seen: dict[str, Counter[str]] = {}
     where: dict[tuple[str, str], str] = {}
-    for path in sorted(RUNS.glob("*.dev.json")):
+    for path in counted_reports():
         report = json.loads(path.read_text(encoding="utf-8"))
         for item_id, item in report["items"].items():
             for attempt in (a for rnd in item["rounds"] for a in rnd["attempts"]):
