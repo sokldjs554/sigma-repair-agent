@@ -6,6 +6,7 @@
 결과 절에 적은 회차별 수는 이 출력에서 옮긴 것이다.
 """
 
+import itertools
 import json
 from collections import Counter
 
@@ -69,6 +70,33 @@ def describe(report: dict) -> list[str]:  # type: ignore[type-arg]
     return lines
 
 
+def copied(report: dict) -> Counter[str]:  # type: ignore[type-arg]
+    """기준 2판에서, 외운 값이 있던 수정안 바로 다음에 어떤 답이 왔는가."""
+
+    def has(attempt: dict) -> bool:  # type: ignore[type-arg]
+        return any("옮겨 적은 값이다" in reason for reason in attempt.get("reasons", []))
+
+    count: Counter[str] = Counter()
+    for item in report["items"].values():
+        for rnd in item["rounds"]:
+            good = bool(rnd["scoring_hits"]) and all(rnd["scoring_hits"])
+            for now, after in itertools.pairwise(rnd["attempts"]):
+                if not has(now):
+                    continue
+                count["외운 값이 있던 수정안 뒤에 다시 물은 것"] += 1
+                if has(after):
+                    count["  다음 답에도 외운 값이 있음"] += 1
+                elif after["verdict"] == "adopt":
+                    how = "잡음" if good else "놓침"
+                    count[f"  다음 답이 채택되고 채점 로그를 {how}"] += 1
+                elif after["verdict"] is None:
+                    count["  다음 답이 실행 전 검사에서 걸림"] += 1
+                else:
+                    count["  다음 답은 외운 값이 없지만 다른 이유로 채택되지 않음"] += 1
+                count["  (그중 다음 답이 같은 룰)"] += now["rule_sha256"] == after["rule_sha256"]
+    return count
+
+
 def lookups(report: dict, answers: list[dict]) -> list[str]:  # type: ignore[type-arg]
     """조회 도구를 준 실행에서, 모델이 요청한 조회와 실제로 실행된 조회."""
     logs = [
@@ -92,15 +120,23 @@ def lookups(report: dict, answers: list[dict]) -> list[str]:  # type: ignore[typ
 
 
 def main() -> int:
+    totals: dict[str, Counter[str]] = {}
     for path in sorted(RUNS.glob("*.dev.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
         if "agent" not in report:
             continue
         print(f"--- {path.name}")
         print("\n".join(describe(report)))
+        if report.get("criteria", 1) != 1:
+            totals.setdefault(report["method"], Counter()).update(copied(report))
         if report["agent"]["lookups"]:
             stored = (ANSWERS / f"{path.stem}.jsonl").read_text(encoding="utf-8")
             print("\n".join(lookups(report, [json.loads(line) for line in stored.splitlines()])))
+    for method, total in totals.items():
+        print(f"--- {method}, 기준 2판의 모든 조건을 합쳐서")
+        print(
+            "\n".join(f"{name}: {number}번" for name, number in sorted(total.items(), reverse=True))
+        )
     return 0
 
 

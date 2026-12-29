@@ -1,0 +1,13 @@
+commit: c2e4a5f9a354516735bbfeb7913b6b99dd30c9e8
+code: ed172f371b8c
+date_utc: 2026-12-29T07:35:53Z
+ollama: ollama version is 0.40.26
+methods: agent retry_blind
+models: qwen3-14b
+conditions: - rename relocate option_char quote_insert
+context_length: 16384
+finished: retry_blind-c2.qwen3-14b-relocate retry_blind-c2.qwen3-14b-quote_insert agent-c2.qwen3-14b agent-c2.qwen3-14b-rename agent-c2.qwen3-14b-relocate agent-c2.qwen3-14b-option_char agent-c2.qwen3-14b-quote_insert retry_blind-c2.qwen3-14b retry_blind-c2.qwen3-14b-rename retry_blind-c2.qwen3-14b-option_char
+--- gpu
+name, memory.total [MiB], driver_version
+Tesla T4, 15360 MiB, 580.178.04
+Tesla T4, 15360 MiB, 580.178.04
