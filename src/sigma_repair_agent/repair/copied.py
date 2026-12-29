@@ -7,14 +7,18 @@
 이벤트에 돌린다. 놓친 이벤트에는 맞는데 예전 공격에는 하나도 맞지 않으면 옮겨 적은 값이다.
 공격에서 변하지 않는 것(파일에 기록된 원래 이름, 따옴표가 끼어도 맞는 정규식)을 골랐다면 예전
 공격에도 맞기 때문이다. 채점용 로그와 변형의 종류는 쓰지 않는다.
+
+새로 더한 예외도 본다. 예외는 룰이 잡는 범위를 줄인다. 그 값에 맞는 이벤트가 가진 로그 어디에도
+없으면 무엇을 놓치게 되는지 확인하지 못한 것이므로 "알 수 없음"으로 남긴다.
 """
 
 import re
-from collections.abc import Callable, Iterator, Set
+from collections.abc import Callable, Iterator, Sequence, Set
 from typing import Any
 
 import yaml
 
+from sigma_repair_agent.repair.condition import split_groups
 from sigma_repair_agent.sigma.runner import RunResult, Status
 from sigma_repair_agent.verdict import ValueCheck
 
@@ -61,14 +65,18 @@ def _entries(body: Any) -> Iterator[tuple[str, Any]]:
                 yield "", one
 
 
-def _values(detection: dict[str, Any]) -> list[tuple[str, Any]]:
-    """탐지 쪽 조건의 값들. 예외로 빼는 묶음(filter)은 보지 않는다."""
+def _values(detection: dict[str, Any], groups: Sequence[str]) -> list[tuple[str, Any]]:
+    """고른 묶음들에 적힌 값들."""
     found: list[tuple[str, Any]] = []
-    for name, body in detection.items():
-        if name in ("condition", "timeframe") or str(name).lower().startswith("filter"):
-            continue
-        found += [entry for entry in _entries(body) if entry not in found]
+    for name in groups:
+        found += [entry for entry in _entries(detection[name]) if entry not in found]
     return found
+
+
+def looked_for_fields(rule: str) -> set[str]:
+    """찾는 쪽 조건이 보는 필드. 예외로만 쓰는 필드는 뺀다."""
+    detection = yaml.safe_load(rule)["detection"]
+    return {key.split("|", 1)[0] for key, _ in _values(detection, split_groups(detection)[0])}
 
 
 def added_values(
@@ -77,21 +85,42 @@ def added_values(
     run: Callable[[str], RunResult],
     missed: Set[EventKey],
     earlier: Set[EventKey],
+    ordinary: Sequence[Callable[[str], RunResult]] = (),
 ) -> tuple[ValueCheck, ...]:
-    """`before`에 없고 `after`에 있는 조건 값과, 그 값이 놓친 이벤트에서 옮겨 적은 것인지."""
-    old, new = yaml.safe_load(before), yaml.safe_load(after)
-    known = _values(old["detection"])
-    added: list[ValueCheck] = []
-    for key, value in [entry for entry in _values(new["detection"]) if entry not in known]:
-        if len(added) >= MAX_VALUES:
-            added.append(ValueCheck(key, str(value), None))  # 돌려 보지 않았다고 남긴다
-            continue
+    """`before`에 없고 `after`에 있는 조건 값과, 그 값이 놓친 이벤트에서 옮겨 적은 것인지.
+
+    `ordinary`는 룰을 정상 로그에 돌리는 함수들이다. 새로 더한 예외가 맞는 이벤트를 찾을 때 쓴다.
+    """
+    old, new = yaml.safe_load(before)["detection"], yaml.safe_load(after)
+    (old_found, old_left_out), (found, left_out) = split_groups(old), split_groups(new["detection"])
+
+    def alone(key: str, value: Any) -> str:
         probe = dict(new)
         probe["detection"] = {"probe": {key: value} if key else [value], "condition": "probe"}
-        result = run(yaml.safe_dump(probe, sort_keys=False, allow_unicode=True, width=1000))
-        copied: bool | None = None
-        if result.status is Status.OK:
-            hits = {(m.file_sha256, m.record_id) for m in result.matches}
-            copied = bool(hits & missed) and not hits & earlier
-        added.append(ValueCheck(key, str(value), copied))
+        return str(yaml.safe_dump(probe, sort_keys=False, allow_unicode=True, width=1000))
+
+    def copied(key: str, value: Any) -> bool | None:
+        result = run(alone(key, value))
+        if result.status is not Status.OK:
+            return None
+        hits = {(m.file_sha256, m.record_id) for m in result.matches}
+        return bool(hits & missed) and not hits & earlier
+
+    def exercised(key: str, value: Any) -> bool:
+        results = (one(alone(key, value)) for one in (run, *ordinary))
+        return any(r.status is Status.OK and r.matches for r in results)
+
+    added: list[ValueCheck] = []
+    known = _values(old, old_found)
+    for key, value in [e for e in _values(new["detection"], found) if e not in known]:
+        # 상한을 넘은 값은 돌려 보지 않았다고 남긴다.
+        added.append(
+            ValueCheck(key, str(value), copied(key, value) if len(added) < MAX_VALUES else None)
+        )
+    known = _values(old, old_left_out)
+    for name in left_out:
+        for key, value in [e for e in _values(new["detection"], [name]) if e not in known]:
+            sure = len(added) < MAX_VALUES and exercised(key, value)
+            label = f"{name} / {key}" if key else name
+            added.append(ValueCheck(label, str(value), False if sure else None, exclusion=True))
     return tuple(added)

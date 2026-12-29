@@ -54,6 +54,9 @@ class ValueCheck:
     # True: 놓친 공격에는 맞고 예전 공격에는 하나도 맞지 않는다. 놓친 이벤트에서 옮겨 적은 값이다.
     # False: 그렇지 않다. None: 이 값만 따로 돌려 보지 못해 알 수 없다.
     copied: bool | None
+    # 새로 더한 예외의 값인가. 그러면 `key`는 `묶음 이름 / 필드|수식어`이고, 그 값에 맞는 이벤트가
+    # 가진 로그 어디에도 없을 때 `copied`가 None이다.
+    exclusion: bool = False
 
 
 @dataclass(frozen=True)

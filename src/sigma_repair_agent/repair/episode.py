@@ -24,7 +24,7 @@ from sigma_repair_agent.evalset.model import Item, instance_file
 from sigma_repair_agent.logs.readers import ReadReport, read_log
 from sigma_repair_agent.logs.starts import count_starts
 from sigma_repair_agent.logs.store import build_store, read_meta
-from sigma_repair_agent.repair.copied import added_values
+from sigma_repair_agent.repair.copied import added_values, looked_for_fields
 from sigma_repair_agent.repair.proposal import (
     Attempt,
     Case,
@@ -94,6 +94,11 @@ def target_events(
     )
 
 
+def _on(run: Callable[[str, Path], RunResult], store: Path) -> Callable[[str], RunResult]:
+    """저장소를 정해 둔 실행 함수."""
+    return lambda text: run(text, store)
+
+
 def check_values(
     before: str,
     after: str,
@@ -101,11 +106,12 @@ def check_values(
     target: tuple[str, str],
     seen: Sequence[tuple[str, str]],
     records: Sequence[int],
+    ordinary: Sequence[Callable[[str], RunResult]] = (),
 ) -> tuple[ValueCheck, ...]:
     """새로 더한 값을 놓친 로그와 예전 공격 로그의, 룰이 잡았어야 할 이벤트에 견준다."""
     missed = {(target[1], record) for record in records}
     earlier = {(sha256, record) for _, sha256 in seen for record in records}
-    return added_values(before, after, run, missed, earlier)
+    return added_values(before, after, run, missed, earlier, ordinary)
 
 
 @dataclass(frozen=True)
@@ -133,7 +139,13 @@ class Bench:
     def added(self, rule: str) -> tuple[ValueCheck, ...]:
         """고친 룰이 새로 더한 조건 값과, 놓친 이벤트에서 옮겨 적은 값인지."""
         return check_values(
-            self.case.rule, rule, self.probe, self.target, self.seen, self.target_records
+            self.case.rule,
+            rule,
+            self.probe,
+            self.target,
+            self.seen,
+            self.target_records,
+            [_on(self.run, store) for store in self.benign.values()],
         )
 
     def probe(self, text: str) -> RunResult:
@@ -268,11 +280,17 @@ def run_item(
         checks = []
         for set_name, store in benign.items():
             new, old = run(candidate, store), run(current, store)
+            status, hits = new.status, started(candidate, store)
+            blind = set(new.missing_fields) & looked_for_fields(candidate)
+            if status is Status.OK and blind and hits <= started(current, store):
+                # 찾는 필드가 이 묶음에 기록되지 않았다. 걸릴 수 없어서 안 걸린 것이라 오탐을 쟀다고
+                # 할 수 없다. 그런데도 더 걸렸다면 그것은 측정된 오탐이므로 그대로 둔다.
+                status, hits = Status.UNVERIFIABLE, 0
             checks.append(
                 BenignCheck(
                     set_name,
-                    new.status,
-                    started(candidate, store),
+                    status,
+                    hits,
                     sizes[set_name],
                     hits_before=started(current, store) if old.status is Status.OK else None,
                 )
@@ -286,6 +304,7 @@ def run_item(
                 target,
                 seen,
                 item.targets,
+                [_on(run, store) for store in benign.values()],
             )
         return Evidence(check, earlier, tuple(checks), added)
 

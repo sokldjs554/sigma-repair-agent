@@ -82,13 +82,26 @@ def test_each_value_of_an_all_list_is_looked_at(check) -> None:  # type: ignore[
     }
 
 
-def test_exclusions_are_not_looked_at_and_an_unrunnable_value_says_so(check) -> None:  # type: ignore[no-untyped-def]
-    found = check(
-        "  selection:\n    CommandLine|re: '/de('\n"
-        "  filter_main:\n    Image|endswith: '\\hostsvc.exe'\n"
-        "  condition: selection and not filter_main"
-    )
+def test_a_value_that_cannot_be_run_alone_says_so(check) -> None:  # type: ignore[no-untyped-def]
+    found = check("  selection:\n    CommandLine|re: '/de('\n  condition: selection")
     assert found == {("CommandLine|re", "/de("): None}
+
+
+def test_an_added_exclusion_must_match_something_in_the_logs(check) -> None:  # type: ignore[no-untyped-def]
+    base = "  selection:\n    Image|endswith: '\\net.exe'\n    CommandLine|contains: '/delete'\n"
+    found = check(
+        base + "  skip:\n    CommandLine|contains:\n      - 'net use'\n      - 'net view'\n"
+        "  condition: selection and not skip"
+    )
+    assert found == {
+        ("skip / CommandLine|contains", "net use"): False,
+        ("skip / CommandLine|contains", "net view"): None,
+    }
+
+
+def test_a_group_named_filter_is_still_checked_when_it_is_what_the_rule_looks_for(check) -> None:  # type: ignore[no-untyped-def]
+    found = check("  filter_x:\n    Image|endswith: '\\hostsvc.exe'\n  condition: filter_x")
+    assert found == {("Image|endswith", "\\hostsvc.exe"): True}
 
 
 def test_a_value_the_rule_already_had_is_not_reported(check) -> None:  # type: ignore[no-untyped-def]

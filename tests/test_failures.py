@@ -1,7 +1,7 @@
 """실패 시험: 일이 잘못됐을 때 에이전트가 어떻게 끝나는지.
 
 모델만 가짜로 두고 그래프, 분기(U4), 판정(U1), 룰 실행기는 실제 것을 쓴다. 보는 것은 하나다.
-확인하지 못한 것이 "통과"로 끝나지 않는가. 아직 막지 못하는 경우는 `xfail`로 남겨 둔다.
+확인하지 못한 것이 "통과"로 끝나지 않는가.
 상황별 결과와 이유는 docs/failures.md에 있다.
 """
 
@@ -98,22 +98,41 @@ def test_an_alternative_that_could_not_be_checked_is_held(tmp_path: Path) -> Non
     assert "옮겨 적은 값인지 확인하지 못했다. Description|contains" in last_reasons(trace)
 
 
-@pytest.mark.xfail(strict=True, reason="정상 로그에 없는 필드로 쓴 룰의 0건을 측정한 것으로 센다")
 def test_zero_hits_on_logs_that_lack_the_field_is_not_a_measurement(tmp_path: Path) -> None:
     """정상 로그에 같은 행위가 있는데, 룰이 보는 필드가 기록되지 않아 0건이 나온다."""
     poor = make_store(tmp_path, [process(NET, "net user x /add", 1)], name="poor")
     by_name = answer(
         "  selection_img:\n    'OriginalFileName': 'net.exe'\n" + COMMAND + HELP + COND
     )
-    not_adopted(run(tmp_path, Fake(*[by_name] * 4), {"poor": poor}))
+    trace = not_adopted(run(tmp_path, Fake(*[by_name] * 4), {"poor": poor}))
+    assert "오탐을 잰 정상 로그가 하나도 없다" in last_reasons(trace)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="새로 더한 예외가 어떤 로그로도 확인되지 않은 것을 보지 않는다"
-)
+def test_hits_on_logs_that_lack_a_field_still_count_against_the_repair(tmp_path: Path) -> None:
+    """필드 하나가 없어도 다른 조건으로 이미 더 걸렸다면, 그것은 측정된 오탐이다."""
+    poor = make_store(tmp_path, [process("C:\\x\\calc.exe", "calc", 1)], name="poor")
+    either = answer(
+        "  sel:\n    - 'Image|endswith': '.exe'\n    - 'OriginalFileName': 'net.exe'\n"
+        "  condition: sel"
+    )
+    trace = not_adopted(run(tmp_path, Fake(*[either] * 4), {"poor": poor}))
+    assert "늘어난 1건을 사람이 봐야 한다" in last_reasons(trace)
+
+
 def test_an_exclusion_that_no_log_exercised_is_held(tmp_path: Path) -> None:
     exclusion = "  filter_main_x:\n    'Description|contains': 'Net Command'\n"
-    not_adopted(run(tmp_path, Fake(*[answer(IMG + COMMAND + HELP + exclusion + COND)] * 4)))
+    model = Fake(*[answer(IMG + COMMAND + HELP + exclusion + COND)] * 4)
+    trace = not_adopted(run(tmp_path, model))
+    assert "filter_main_x / Description|contains: Net Command" in last_reasons(trace)
+    told = model.requests[1].messages[-1].content
+    assert "Exclusions you added: `filter_main_x / Description|contains: Net Command`" in told
+    assert "Values you added" not in told
+
+
+def test_an_exclusion_that_matches_ordinary_activity_does_not_block(tmp_path: Path) -> None:
+    exclusion = "  filter_main_x:\n    'CommandLine|contains': 'net view'\n"
+    model = Fake(answer(IMG + COMMAND + HELP + exclusion + COND))
+    assert run(tmp_path, model).rounds[0].outcome.adopted
 
 
 # --- 검증할 로그가 부족할 때 ------------------------------------------------------------------

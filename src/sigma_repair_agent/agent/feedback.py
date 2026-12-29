@@ -124,11 +124,18 @@ def value_lines(values: Sequence[ValueCheck]) -> list[str]:
             f"- Values you added: {_listed(copied)}: found in the missed events but in none of "
             "the earlier events. A repair is adopted only when it adds no such value."
         )
-    unknown = [v for v in values if v.copied is None]
+    unknown = [v for v in values if v.copied is None and not v.exclusion]
     if unknown:
         lines.append(
             f"- Values you added: {_listed(unknown)}: could not be evaluated on their own. A "
             "repair is adopted only when every value it adds can be."
+        )
+    untested = [v for v in values if v.copied is None and v.exclusion]
+    if untested:
+        lines.append(
+            f"- Exclusions you added: {_listed(untested)}: match no event in any of the logs, so "
+            "their effect could not be checked. A repair is adopted only when every exclusion it "
+            "adds matches something."
         )
     return lines
 
