@@ -85,6 +85,7 @@
 | 5 | U1 보완의 인터페이스(`verdict.py`의 `ValueCheck`, `Evidence.added_values`), 성질 테스트, 과제 카드(`docs/tasks/U1-copied-values.md`) | Claude | 테스트가 풀 수 있는 것인지는 임시 구현으로 확인하고 그 구현은 버렸다 |
 | 5 | 외운 값이 있거나 확인하지 못한 값이 있으면 보류하는 기준과 그 이유(`decide`) | 사용자 | 커밋 `9818c7c` |
 | 5 | 채택 기준의 판을 골라 돌리는 것(`--criteria`), 규칙 기반과 일반 RAG를 2판으로 돌린 결과와 분석 | Claude | |
+| 5 | 외운 값 때문에 보류되면 어느 값인지 모델에 알려 주기로 한 것 | 사용자 | 두 안을 낸 것과 구현(`agent/feedback.py`의 `value_lines`)은 Claude |
 
 ## 사용자 과제
 

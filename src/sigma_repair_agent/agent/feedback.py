@@ -16,6 +16,9 @@
 - 2판: 1판의 연습용 결과를 보고 한 번 다듬었다. 결과에 더해 "그래서 무엇을 고쳐야 하는지"를
   세 경우에 알린다(`group_hint`, `condition_hint`, `repeat_note`). 무엇을 왜 더했는지는
   docs/agent.md에 있다. 2판에서 고정한다.
+
+채택 기준 2판(외운 값 보류)으로 돌리면 어느 값 때문에 보류됐는지도 한 줄로 알린다(`value_lines`).
+글의 판과는 따로다. 그 검사를 켜지 않은 실행에서는 줄이 생기지 않아 글이 예전과 같다.
 """
 
 from collections.abc import Sequence
@@ -25,12 +28,13 @@ from sigma_repair_agent.agent.probe import Breakdown, Part, render
 from sigma_repair_agent.knowledge.store import Doc
 from sigma_repair_agent.repair.proposal import LogEvent, Problem
 from sigma_repair_agent.sigma.runner import RunResult, Status
-from sigma_repair_agent.verdict import Evidence
+from sigma_repair_agent.verdict import Evidence, ValueCheck
 
 FEEDBACK_VERSIONS = (1, 2)
 CURRENT_FEEDBACK = 2
 REASON_CHARS = 300  # 실행기가 낸 오류 글을 이보다 길게 옮기지 않는다
 VALUE_CHARS = 300  # 이벤트의 값을 이보다 길게 옮기지 않는다
+SHOWN_VALUES = 4  # 옮겨 적은 값을 이보다 많이 늘어놓지 않는다
 SHOWN_FIELDS = ("Image", "OriginalFileName", "CommandLine")
 
 
@@ -96,6 +100,36 @@ def outcome_lines(
     for b in evidence.benign:
         if b.status is not Status.OK:
             lines.append(f"- Ordinary activity: log set {b.name} could not be evaluated.")
+    return lines + value_lines(evidence.added_values)
+
+
+def _listed(values: Sequence[ValueCheck]) -> str:
+    shown = [
+        f"`{v.key}: {v.value[:VALUE_CHARS]}`" if v.key else f"`{v.value[:VALUE_CHARS]}`"
+        for v in values[:SHOWN_VALUES]
+    ]
+    rest = len(values) - len(shown)
+    return ", ".join(shown) + (f" and {rest} more" if rest else "")
+
+
+def value_lines(values: Sequence[ValueCheck]) -> list[str]:
+    """새로 더한 값 때문에 보류됐으면 어느 값인지 알린다. 측정한 사실과 기준만 적는다.
+
+    무엇으로 바꾸라는 말은 하지 않는다. 수정안 자신이 쓴 값만 나오므로 새로 알려 주는 값도 없다.
+    """
+    lines = []
+    copied = [v for v in values if v.copied]
+    if copied:
+        lines.append(
+            f"- Values you added: {_listed(copied)}: found in the missed events but in none of "
+            "the earlier events. A repair is adopted only when it adds no such value."
+        )
+    unknown = [v for v in values if v.copied is None]
+    if unknown:
+        lines.append(
+            f"- Values you added: {_listed(unknown)}: could not be evaluated on their own. A "
+            "repair is adopted only when every value it adds can be."
+        )
     return lines
 
 

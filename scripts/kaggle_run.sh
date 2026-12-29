@@ -88,6 +88,8 @@ run_name() { if [ "$3" = "-" ]; then echo "$1-c2.$2"; else echo "$1-c2.$2-$3"; f
 
 finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
   local name=$1
+  # 필요한 답이 모두 저장돼 있어 새로 묻지 않고 만든 결과는 응답 파일이 따로 없다.
+  git ls-files --error-unmatch "reports/runs/$name.$SPLIT.json" >/dev/null 2>&1 && return 0
   { [ -f "reports/llm/$name.$SPLIT.jsonl" ] && [ -f "reports/runs/$name.$SPLIT.json" ]; } ||
     { [ -f "$OTHER/$name.$SPLIT.jsonl" ] && [ -f "$OTHER/$name.$SPLIT.json" ]; }
 }

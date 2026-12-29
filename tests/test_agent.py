@@ -30,6 +30,7 @@ from sigma_repair_agent.repair.episode import ItemRun, prepare, run_item
 from sigma_repair_agent.repair.plain_rag import PlainRagFixer
 from sigma_repair_agent.repair.proposal import Attempt
 from sigma_repair_agent.sigma.runner import run_rule
+from sigma_repair_agent.verdict import ValueCheck
 from tests.logs_helper import make_store, process
 from tests.test_plain_rag import PROFILE, knowledge
 from tests.test_repair import NET, RULE, scenario
@@ -96,13 +97,19 @@ def scripted(*routes: str):  # type: ignore[no-untyped-def]
 
 
 def run(  # type: ignore[no-untyped-def]
-    tmp_path: Path, model, route, options: Options | None = None, rounds: int = 1, **kwargs
+    tmp_path: Path,
+    model,
+    route,
+    options: Options | None = None,
+    rounds: int = 1,
+    check_copied: bool = False,
+    **kwargs,
 ) -> ItemRun:
     item, sigma, files, benign = scenario(tmp_path)
     item = dataclasses.replace(item, rounds=item.rounds[:rounds])
     workspace = prepare(item, sigma, files, tmp_path / "work")
     solver = AgentSolver(model, PROFILE, knowledge(), options=options, route=route, **kwargs)
-    return run_item(item, RULE, solver, workspace, benign)
+    return run_item(item, RULE, solver, workspace, benign, check_copied=check_copied)
 
 
 # --- 그래프의 길 ------------------------------------------------------------------------------
@@ -174,6 +181,43 @@ def test_the_feedback_never_names_the_kind_of_variant_or_a_log(tmp_path: Path) -
     # 그 앞의 답은 한 줄씩으로 줄어서 간다. 대화가 길어지지 않는다.
     assert "- Answer 1: run: Missed events: still not detected." in told[1]
     assert all(len(r.messages) == 4 for r in model.requests[1:])
+
+
+# 놓친 이벤트의 글자(다른 옵션 문자)를 그대로 더해서 잡는다.
+COPIES = answer(IMG + cli("/add", "\ufe63add", modifier="contains") + HELP + COND)
+
+
+def test_a_value_copied_from_the_missed_event_is_named_to_the_model(tmp_path: Path) -> None:
+    model = Fake(COPIES, FIXED)
+    result = run(tmp_path, model, scripted("retry", "adopt"), check_copied=True)
+    (trace,) = result.rounds
+    assert [a.decision.verdict.value for a in trace.attempts] == ["hold", "adopt"]  # type: ignore[union-attr]
+    told = model.requests[1].messages[-1].content
+    assert "Values you added: `CommandLine|contains: \ufe63add`: found in the missed events" in told
+    assert "/add`" not in told.split("Values you added:")[1].split("\n")[0].replace(
+        "\ufe63add`", ""
+    )
+
+
+def test_without_the_check_the_same_answer_is_adopted_and_nothing_is_said(tmp_path: Path) -> None:
+    model = Fake(COPIES)
+    assert run(tmp_path, model, scripted("adopt")).rounds[0].outcome.adopted
+
+
+def test_blind_retry_is_not_told_about_copied_values(tmp_path: Path) -> None:
+    model = Fake(COPIES, FIXED)
+    blind = Options(feedback=fb.Level.NONE)
+    run(tmp_path, model, scripted("retry", "adopt"), blind, check_copied=True)
+    assert model.requests[1].messages[-1].content == fb.BLIND
+
+
+def test_many_long_values_are_cut_and_counted() -> None:
+    values = [ValueCheck("CommandLine|contains", "x" * 5000, copied=True)] * 10
+    (line,) = fb.value_lines(values)
+    assert len(line) < 1700 and "and 6 more" in line
+    (unknown,) = fb.value_lines([ValueCheck("", "y", copied=None)])
+    assert "`y`" in unknown and "could not be evaluated" in unknown
+    assert fb.value_lines([ValueCheck("Image", "z", copied=False)]) == []
 
 
 def test_a_repair_that_fails_a_check_is_not_run_and_the_reason_goes_back(tmp_path: Path) -> None:
