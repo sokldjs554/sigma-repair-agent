@@ -99,6 +99,13 @@ class Decision:
 #    ERROR는 어느 쪽이든 보류다. 시간 초과처럼 룰 자체의 문제일 수 있다.
 # 5. 고치기 전에도 못 잡던 예전 공격을 여전히 못 잡으면: 막지 않고 사유에만 적는다. 막으면 못 잡는
 #    공격 하나가 이후의 모든 수정을 막는다.
+# 6. 놓친 이벤트에서 옮겨 적은 값이 있으면: 기각이 아니라 보류다. 놓친 공격을 실제로 잡고 잃은
+#    것도 없어 나쁘다고 측정되지는 않았다. 다만 다르게 바꾼 공격도 잡는다는 근거가 없다. 검사도
+#    "예전 공격에는 안 맞는다"를 볼 뿐이라, 예전 공격이 적으면 맞는 값을 옮겨 적었다고 볼 수 있어
+#    사람이 확인한다.
+# 7. 옮겨 적었는지 알 수 없는 값(None)이 있으면: 보류다. 검증하지 못한 것은 통과로 치지 않는다(4번과
+#    같다). 필드가 로그에 없을 때 말고도 실행 실패나 돌려 보는 값의 상한을 넘긴 경우에도 생긴다.
+#    저장된 채택 180건에는 없어서, 이 기준 때문에 사람에게 더 가는 것은 지금 자료로는 없다.
 #
 # 과제에 없지만 정해야 했던 것: 정상 로그 일부만 UNVERIFIABLE이면 그 묶음은 측정에서 빼고 사유에
 # 적는다. 몇 묶음 중 몇 묶음을 쟀는지는 사유 맨 앞에 밝힌다. 측정된 묶음이 하나도 없으면 보류다.
@@ -166,6 +173,15 @@ def decide(evidence: Evidence) -> Decision:
                 hold.append(f"{measured}. 늘지 않았지만 상한 {BENIGN_LIMIT}건을 넘는다")
             else:
                 notes.append(measured)
+
+    for added_value in evidence.added_values:
+        if added_value.copied is False:
+            continue
+        where = f"{added_value.key or '(필드 없음)'}: {added_value.value}"
+        if added_value.copied:
+            hold.append(f"놓친 이벤트에서 옮겨 적은 값이다. {where}")
+        else:
+            hold.append(f"옮겨 적은 값인지 확인하지 못했다. {where}")
 
     measured_sets = sum(logs.status is Status.OK for logs in evidence.benign)
     if measured_sets == 0:
