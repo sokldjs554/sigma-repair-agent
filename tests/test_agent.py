@@ -496,6 +496,35 @@ def test_lookups_stop_at_the_limit(tmp_path: Path) -> None:
     assert len(model.requests) == 3
 
 
+@pytest.mark.parametrize("asked", [MAX_LOOKUPS, MAX_LOOKUPS + 3, 20])
+def test_lookups_asked_for_at_once_all_run_or_the_model_is_told(tmp_path: Path, asked: int) -> None:
+    """한꺼번에 요청한 조회를 말없이 버리지 않는다. 첫 실행에서 73번 가운데 24번이 버려졌다."""
+    call = ToolCall("search_events", json.dumps({"logset": "attack", "where": where("evil")}))
+    many = Response("", 1.0, 10, 5, "served", tool_calls=(call,) * asked)
+    model = Fake(many, FIXED)
+    (trace,) = run(tmp_path, model, scripted("adopt"), Options(lookups=True)).rounds
+    ran = [e for e in trace.log if e["step"] == "lookup"]
+    assert len(ran) == MAX_LOOKUPS and all(e["ok"] for e in ran)
+    said, *results = model.requests[1].messages[2:]
+    # 요청 하나에 결과 하나가 짝을 짓는다.
+    assert [c.id for c in said.tool_calls] == [r.tool_call_id for r in results]
+    told = [json.loads(r.content).get("error", "") for r in results]
+    assert told[:MAX_LOOKUPS] == [""] * MAX_LOOKUPS
+    assert all(t.startswith("not run: no lookups left") for t in told[MAX_LOOKUPS:])
+    unread = asked - len(results)
+    assert unread == max(0, asked - graph.CALLS_READ)
+    assert not unread or told[-1].endswith(f"({unread} more calls were not run)")
+
+
+def test_the_first_lookup_setting_can_still_be_replayed(tmp_path: Path) -> None:
+    options = Options.from_method("agent_lookups_t3")
+    assert options is not None and options.per_turn == 3
+    call = ToolCall("search_events", json.dumps({"logset": "attack", "where": where("evil")}))
+    model = Fake(Response("", 1.0, 10, 5, "served", tool_calls=(call,) * 6), FIXED)
+    run(tmp_path, model, scripted("adopt"), options)
+    assert sum(m.role == "tool" for m in model.requests[1].messages) == 3
+
+
 def test_lookup_results_never_push_the_conversation_over_its_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

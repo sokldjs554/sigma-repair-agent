@@ -55,7 +55,9 @@ from sigma_repair_agent.tools.registry import TOOLS, call_tool
 from sigma_repair_agent.verdict import Decision, Verdict, decide
 
 MAX_LOOKUPS = 6  # 한 회차에서 모델이 부를 수 있는 조회의 수
-LOOKUPS_PER_TURN = 3  # 모델의 답 하나에서 받아 주는 조회의 수
+# 모델의 답 하나에서 읽는 조회 요청의 수. 한 회차의 한도(MAX_LOOKUPS)를 넘은 것은 실행하지 않고
+# 실행하지 않았다고 돌려준다. 이보다 많으면 마지막 결과에 몇 개를 더 버렸는지 적는다.
+CALLS_READ = 2 * MAX_LOOKUPS
 RESULT_CHARS = 4000  # 조회 결과 하나를 이보다 길게 대화에 넣지 않는다
 ANSWER_CHARS = 8000  # 모델의 지난 답을 이보다 길게 대화에 넣지 않는다
 ARGUMENT_CHARS = 1000  # 모델이 쓴 조회 인자를 이보다 길게 받지 않는다
@@ -76,6 +78,9 @@ class Options:
 
     feedback: fb.Level = fb.Level.FULL
     lookups: bool = False  # 모델이 조회 도구를 부를 수 있는가
+    # 답 하나에서 실행하는 조회의 수. None이면 한 회차의 한도까지 모두 실행한다. 3은 첫 실행의
+    # 설정이다: 넷째부터 말없이 버렸다. 그때 받은 응답을 재생하려고 남겨 두었다.
+    per_turn: int | None = None
     history: bool = True  # 같은 룰에서 앞 회차에 채택된 수정의 진단을 알려 주는가
     limit: int = MAX_PROPOSALS  # 한 회차에서 받아 볼 수정안의 수
     approval: bool = False  # 채택하기 전에 사람의 승인을 받는가. 평가에서는 끈다
@@ -91,7 +96,7 @@ class Options:
         if self.feedback is not fb.Level.NONE and self.feedback_version != fb.CURRENT_FEEDBACK:
             name += f"_f{self.feedback_version}"
         if self.lookups:
-            name += "_lookups"
+            name += "_lookups" + (f"_t{self.per_turn}" if self.per_turn else "")
         if not self.history:
             name += "_nohistory"
         if self.limit != MAX_PROPOSALS:
@@ -102,12 +107,13 @@ class Options:
     def from_method(cls, method: str, prompt: int = CURRENT_PROMPT) -> "Options | None":
         """방식 이름에서 설정을 되살린다. 에이전트의 이름이 아니면 None이다."""
         found = re.fullmatch(
-            r"(agent|retry_blind)(_outcome)?(?:_f(\d+))?(_lookups)?(_nohistory)?(?:_n(\d+))?",
+            r"(agent|retry_blind)(_outcome)?(?:_f(\d+))?(_lookups)?(?:_t(\d+))?"
+            r"(_nohistory)?(?:_n(\d+))?",
             method,
         )
         if found is None:
             return None
-        base, outcome, version, lookups, nohistory, limit = found.groups()
+        base, outcome, version, lookups, per_turn, nohistory, limit = found.groups()
         level = fb.Level.NONE if base == "retry_blind" else fb.Level.FULL
         if version and int(version) not in fb.FEEDBACK_VERSIONS:
             return None
@@ -115,6 +121,7 @@ class Options:
             feedback_version=int(version) if version else fb.CURRENT_FEEDBACK,
             feedback=fb.Level.OUTCOME if outcome else level,
             lookups=bool(lookups),
+            per_turn=int(per_turn) if per_turn else None,
             history=not nohistory,
             limit=int(limit) if limit else MAX_PROPOSALS,
             prompt=prompt,
@@ -272,7 +279,9 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
     def lookup(state: RoundState) -> dict[str, Any]:
         assert deps.scope is not None
         used = state.get("lookups", 0)
-        requested = state["reply"]["tool_calls"][:LOOKUPS_PER_TURN]
+        asked = state["reply"]["tool_calls"]
+        requested = asked[: options.per_turn or CALLS_READ]
+        unread = 0 if options.per_turn else len(asked) - len(requested)
         calls: list[dict[str, Any]] = []
         results: list[dict[str, Any]] = []
         events = []
@@ -284,13 +293,19 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
         for index, (name, arguments) in enumerate(requested):
             call_id = f"call_{used + index + 1}"
             too_long = len(arguments) > ARGUMENT_CHARS
+            over = used + index >= MAX_LOOKUPS
             name = name[:80]
-            calls.append(
-                {"id": call_id, "name": name, "arguments": "{}" if too_long else arguments}
-            )
+            # 실행하지 않는 요청의 인자는 대화에 옮기지 않는다. 자리만 차지한다.
+            drop = too_long or (over and not options.per_turn)
+            calls.append({"id": call_id, "name": name, "arguments": "{}" if drop else arguments})
             room -= len(name) + len(calls[-1]["arguments"])
-            if used + index >= MAX_LOOKUPS:
-                body: dict[str, Any] = {"error": "no lookups left; answer now"}
+            if over:
+                error_text = "no lookups left; answer now"
+                if not options.per_turn:
+                    error_text = "not run: " + error_text
+                if unread and index == len(requested) - 1:
+                    error_text += f" ({unread} more calls were not run)"
+                body: dict[str, Any] = {"error": error_text}
                 ok = False
             elif too_long:
                 body, ok = {"error": "invalid_input: the arguments are too long"}, False
@@ -307,7 +322,8 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
                 text, ok = json.dumps({"error": "no room left; answer now"}), False
             room -= len(text) if ok else 0
             results.append({"role": "tool", "content": text, "tool_call_id": call_id})
-            events.append({"step": "lookup", "tool": name, "ok": ok})
+            step = "lookup_not_run" if over and not options.per_turn else "lookup"
+            events.append({"step": step, "tool": name, "ok": ok})
         assistant = {"role": "assistant", "content": said, "tool_calls": calls}
         return {
             "messages": [*state["messages"], assistant, *results],
