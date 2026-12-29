@@ -70,4 +70,5 @@ runs: benign-stores evalset recordings
 	$(RUN_METHOD) --method rule_based --withhold option_char
 	$(RUN_METHOD) --method rule_based --withhold quote_insert
 	uv run python scripts/replay_stored.py
+	uv run python scripts/check_copied_values.py --check
 	uv run python scripts/render_runs.py --check

@@ -23,6 +23,7 @@ from typing import Protocol, runtime_checkable
 from sigma_repair_agent.evalset.model import Item, instance_file
 from sigma_repair_agent.logs.readers import ReadReport, read_log
 from sigma_repair_agent.logs.store import build_store, read_meta
+from sigma_repair_agent.repair.copied import Added, added_values
 from sigma_repair_agent.repair.proposal import (
     Attempt,
     Case,
@@ -104,6 +105,16 @@ class Bench:
     def explain(self, proposal: Proposal) -> list[Problem]:
         """실행 전 검사. 걸린 것이 있으면 수정안을 돌리지 않는다."""
         return explain_proposal(proposal, self.case)
+
+    def added(self, rule: str) -> tuple[Added, ...]:
+        """고친 룰이 새로 더한 조건 값과, 놓친 이벤트에서 옮겨 적은 값인지."""
+        return added_values(
+            self.case.rule,
+            rule,
+            lambda text: self.run(text, self.visible),
+            {(self.target[1], record) for record in self.target_records},
+            {(sha256, record) for _, sha256 in self.seen for record in self.target_records},
+        )
 
 
 @dataclass(frozen=True)

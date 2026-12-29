@@ -1,0 +1,1802 @@
+[
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-option_char",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-quote_insert",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-relocate",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-relocate",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-relocate",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-relocate",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-relocate",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-relocate",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "9ac94dc8-9042-493c-ba45-3b5e7c86b980",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b-rename",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent.qwen3-14b",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_f1.qwen3-14b",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_f1.qwen3-14b",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_f1.qwen3-14b",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups.qwen3-14b",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups_t3.qwen3-14b",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups_t3.qwen3-14b",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups_t3.qwen3-14b",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups_t3.qwen3-14b",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups_t3.qwen3-14b",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "agent_lookups_t3.qwen3-14b",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-option_char",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-option_char",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-quote_insert",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-relocate",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 3,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-rename",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 0,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-rename",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4-rename",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 5,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4",
+  "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.phi-4",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 3,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.qwen3-14b-relocate",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag-p1.qwen3-14b-rename",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-option_char",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-option_char",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-quote_insert",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 3,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-relocate",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 3,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-relocate",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 3,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-rename",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-rename",
+  "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-rename",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-rename",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 4,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.phi-4-rename",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-option_char",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-option_char",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-relocate",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-relocate",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-rename",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-rename",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b-rename",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "plain_rag.qwen3-14b",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-option_char",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-option_char",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-relocate",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-relocate",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-rename",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-rename",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-rename",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-rename",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b-rename",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "retry_blind.qwen3-14b",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "0e0255bf-2548-47b8-9582-c0955c9283f5",
+  "round": 3,
+  "kind": "option_char",
+  "good": true,
+  "copied": 1,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "9ac94dc8-9042-493c-ba45-3b5e7c86b980",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 9,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 4,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "bae7c70b-8569-44e9-accf-b30073da8a5d",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 0,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-option_char",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 8,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "0e0255bf-2548-47b8-9582-c0955c9283f5",
+  "round": 3,
+  "kind": "option_char",
+  "good": true,
+  "copied": 0,
+  "added": 13,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "9ac94dc8-9042-493c-ba45-3b5e7c86b980",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "bae7c70b-8569-44e9-accf-b30073da8a5d",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 0,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-quote_insert",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "0e0255bf-2548-47b8-9582-c0955c9283f5",
+  "round": 3,
+  "kind": "option_char",
+  "good": true,
+  "copied": 0,
+  "added": 13,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "9ac94dc8-9042-493c-ba45-3b5e7c86b980",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 9,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 4,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "bae7c70b-8569-44e9-accf-b30073da8a5d",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": false,
+  "copied": 1,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-relocate",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 8,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "0e0255bf-2548-47b8-9582-c0955c9283f5",
+  "round": 3,
+  "kind": "option_char",
+  "good": true,
+  "copied": 0,
+  "added": 13,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "9ac94dc8-9042-493c-ba45-3b5e7c86b980",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 9,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 4,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "bae7c70b-8569-44e9-accf-b30073da8a5d",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based-rename",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 8,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "0e0255bf-2548-47b8-9582-c0955c9283f5",
+  "round": 3,
+  "kind": "option_char",
+  "good": true,
+  "copied": 0,
+  "added": 13,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "1c526788-0abe-4713-862f-b520da5e5316",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "1cdd9a09-06c9-4769-99ff-626e2b3991b8",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+  "round": 0,
+  "kind": "rename",
+  "good": false,
+  "copied": 2,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "5299fadf-f228-4526-8274-251db1960be9",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "81bcb81b-5b1f-474b-b373-52c871aaa7b1",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "88d6e60c-759d-4ac1-a447-c0f1466c2d21",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "9ac94dc8-9042-493c-ba45-3b5e7c86b980",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 9,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 4,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "aa6f6ea6-0676-40dd-b510-6e46f02d8867",
+  "round": 0,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "bae7c70b-8569-44e9-accf-b30073da8a5d",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "cf879ffb-793a-4753-9a14-bc8f37cc90df",
+  "round": 1,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 0,
+  "kind": "rename",
+  "good": true,
+  "copied": 0,
+  "added": 1,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "d042284c-a296-4988-9be5-f424fadcc28c",
+  "round": 1,
+  "kind": "relocate",
+  "good": true,
+  "copied": 0,
+  "added": 0,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "d2125259-ddea-4c1c-9c22-977eb5b29cf0",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 2,
+  "not_measured": 0
+ },
+ {
+  "run": "rule_based",
+  "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+  "round": 2,
+  "kind": "quote_insert",
+  "good": true,
+  "copied": 0,
+  "added": 8,
+  "not_measured": 0
+ }
+]
