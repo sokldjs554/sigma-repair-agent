@@ -23,7 +23,7 @@ from typing import Protocol, runtime_checkable
 from sigma_repair_agent.evalset.model import Item, instance_file
 from sigma_repair_agent.logs.readers import ReadReport, read_log
 from sigma_repair_agent.logs.store import build_store, read_meta
-from sigma_repair_agent.repair.copied import Added, added_values
+from sigma_repair_agent.repair.copied import added_values
 from sigma_repair_agent.repair.proposal import (
     Attempt,
     Case,
@@ -36,7 +36,14 @@ from sigma_repair_agent.repair.proposal import (
 )
 from sigma_repair_agent.scoring import ItemOutcome, RoundOutcome
 from sigma_repair_agent.sigma.runner import RunResult, Status, rule_digest, run_rule
-from sigma_repair_agent.verdict import AttackCheck, BenignCheck, Evidence, Verdict, decide
+from sigma_repair_agent.verdict import (
+    AttackCheck,
+    BenignCheck,
+    Evidence,
+    ValueCheck,
+    Verdict,
+    decide,
+)
 
 MAX_ATTEMPTS = 8  # 한 회차에서 실행해 볼 수정안의 상한
 
@@ -86,6 +93,20 @@ def target_events(
     )
 
 
+def check_values(
+    before: str,
+    after: str,
+    run: Callable[[str], RunResult],
+    target: tuple[str, str],
+    seen: Sequence[tuple[str, str]],
+    records: Sequence[int],
+) -> tuple[ValueCheck, ...]:
+    """새로 더한 값을 놓친 로그와 예전 공격 로그의, 룰이 잡았어야 할 이벤트에 견준다."""
+    missed = {(target[1], record) for record in records}
+    earlier = {(sha256, record) for _, sha256 in seen for record in records}
+    return added_values(before, after, run, missed, earlier)
+
+
 @dataclass(frozen=True)
 class Bench:
     """한 회차에서 수정안을 검사하고 돌려 보는 데 쓸 수 있는 것 전부.
@@ -106,15 +127,14 @@ class Bench:
         """실행 전 검사. 걸린 것이 있으면 수정안을 돌리지 않는다."""
         return explain_proposal(proposal, self.case)
 
-    def added(self, rule: str) -> tuple[Added, ...]:
+    def added(self, rule: str) -> tuple[ValueCheck, ...]:
         """고친 룰이 새로 더한 조건 값과, 놓친 이벤트에서 옮겨 적은 값인지."""
-        return added_values(
-            self.case.rule,
-            rule,
-            lambda text: self.run(text, self.visible),
-            {(self.target[1], record) for record in self.target_records},
-            {(sha256, record) for _, sha256 in self.seen for record in self.target_records},
+        return check_values(
+            self.case.rule, rule, self.probe, self.target, self.seen, self.target_records
         )
+
+    def probe(self, text: str) -> RunResult:
+        return self.run(text, self.visible)
 
 
 @dataclass(frozen=True)
@@ -191,7 +211,13 @@ def run_item(
     benign: Mapping[str, Path],
     *,
     max_attempts: int = MAX_ATTEMPTS,
+    check_copied: bool = False,
 ) -> ItemRun:
+    """문항 하나를 끝까지 진행한다.
+
+    `check_copied`를 켜면 수정안이 새로 더한 값의 검사 결과도 판정에 넘긴다. 끄면 이 검사가
+    생기기 전의 기준 그대로다. 그때 돌린 실행을 재생할 때 끈다.
+    """
     solver: Solver = fixer if isinstance(fixer, Solver) else LoopSolver(fixer, max_attempts)
     cache: dict[tuple[str, Path], RunResult] = {}
 
@@ -238,7 +264,17 @@ def run_item(
                     hits_before=len(old.matches) if old.status is Status.OK else None,
                 )
             )
-        return Evidence(check, earlier, tuple(checks))
+        added: tuple[ValueCheck, ...] = ()
+        if check_copied:
+            added = check_values(
+                current,
+                candidate,
+                lambda text: run(text, workspace.visible),
+                target,
+                seen,
+                item.targets,
+            )
+        return Evidence(check, earlier, tuple(checks), added)
 
     shown = visible_fields(base_rule)
     rule = base_rule

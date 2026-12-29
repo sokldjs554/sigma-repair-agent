@@ -2,6 +2,7 @@ import dataclasses
 from collections.abc import Sequence
 from pathlib import Path
 
+import pytest
 import yaml
 
 from sigma_repair_agent.data.manifest import sha256_of
@@ -18,6 +19,7 @@ from sigma_repair_agent.repair.proposal import (
 )
 from sigma_repair_agent.repair.rule_based import RECIPES, RuleBasedFixer, build
 from sigma_repair_agent.sigma.runner import Status, run_rule
+from sigma_repair_agent.verdict import decide
 from tests.logs_helper import make_store, process, rule
 
 NET = "C:\\Windows\\System32\\net.exe"
@@ -344,3 +346,22 @@ def test_unfounded_proposals_are_not_run_and_attempts_are_capped(tmp_path: Path)
         assert len(trace.attempts) == 3
         assert all(a.decision is None and a.problems for a in trace.attempts)
     assert run.final_rule == RULE
+
+
+def test_the_value_check_reaches_the_verdict_only_when_it_is_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item, sigma, files, benign = scenario(tmp_path)
+    workspace = prepare(item, sigma, files, tmp_path / "work")
+    given = []
+
+    def watch(evidence):  # type: ignore[no-untyped-def]
+        given.append(evidence.added_values)
+        return decide(evidence)
+
+    monkeypatch.setattr("sigma_repair_agent.repair.episode.decide", watch)
+    run_item(item, RULE, RuleBasedFixer(), workspace, benign)
+    assert given and not any(given)
+    given.clear()
+    run_item(item, RULE, RuleBasedFixer(), workspace, benign, check_copied=True)
+    assert any(given)

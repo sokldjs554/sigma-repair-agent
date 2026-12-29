@@ -80,6 +80,9 @@
 | 4 | 돌려주는 글 2판(`agent/feedback.py`의 안내 세 가지), 1판을 그대로 재생할 수 있게 남긴 것 | Claude | 다듬기로 한 것은 함께 정했다. 1판 결과를 본 Claude가 권했고 사용자가 정했다 |
 | 4 | U5 도구 `field_values` 구현과 그 한도(`tools/field_values.py`): 값은 10개까지, 150자에서 자름, 대소문자만 다른 값은 합침, 횟수가 같을 때의 순서 | 사용자 | 실제 로그에서 따로 세어 견준 것과, 그래프 안에서 부르는 테스트(`tests/test_agent_routing.py`)는 Claude |
 | 4 | U4와 U5의 인터페이스, 성질 테스트, 과제 카드 (`agent/routing.py`, `tools/field_values.py`의 자료형, `tests/test_routing.py`, `tests/test_field_values.py`, `docs/tasks/U4.md`, `docs/tasks/U5.md`) | Claude | 테스트가 풀 수 있는 것인지는 Claude가 임시 구현으로 확인하고 그 구현은 버렸다. 저장소에 넣지 않았고 사용자에게 보이지 않았다 |
+| 5 | 외운 값으로 고친 수정을 채택하지 않고 보류하기로 한 것 | 사용자 | 구멍을 찾아 두 가지 안을 낸 것은 Claude, 정한 것은 사용자 |
+| 5 | 외운 값을 알아내는 검사(`repair/copied.py`)와 저장된 실행에 대 본 측정(`scripts/check_copied_values.py`) | Claude | |
+| 5 | U1 보완의 인터페이스(`verdict.py`의 `ValueCheck`, `Evidence.added_values`), 성질 테스트, 과제 카드(`docs/tasks/U1-copied-values.md`) | Claude | 테스트가 풀 수 있는 것인지는 임시 구현으로 확인하고 그 구현은 버렸다 |
 
 ## 사용자 과제
 
@@ -90,6 +93,7 @@
 | U3 | 3 | 오탐 사례 20건 검토 | 시작 전 (4단계 실행 뒤로 미룸) |
 | U4 | 4 | 분기 함수 (채택·재시도·보류) | 사용자가 구현 완료 (커밋 `c464dfe`, 힌트 없음) |
 | U5 | 4 | 읽기 전용 도구 한 개 (필드 값 세기) | 사용자가 구현 완료 (커밋 `2367b04`, 힌트 없음) |
+| U1 보완 | 5 | 외운 값으로 고친 수정을 보류하는 기준 | 시작 전 |
 | U6 | 5 | 암기 검사 함수와 평가 결과 해석 | 시작 전 |
 | - | 6 | 작업 화면 검수 | 시작 전 |
 | - | 7 | README의 한계 절 | 시작 전 |

@@ -45,12 +45,25 @@ class BenignCheck:
 
 
 @dataclass(frozen=True)
+class ValueCheck:
+    """수정안이 새로 더한 조건 값 하나를 따로 돌려 본 결과."""
+
+    key: str  # `필드|수식어`. 필드 없이 쓴 값이면 비어 있다
+    value: str
+    # True: 놓친 공격에는 맞고 예전 공격에는 하나도 맞지 않는다. 놓친 이벤트에서 옮겨 적은 값이다.
+    # False: 그렇지 않다. None: 이 값만 따로 돌려 보지 못해 알 수 없다.
+    copied: bool | None
+
+
+@dataclass(frozen=True)
 class Evidence:
     # 이번에 놓쳐서 수정의 계기가 된 공격
     target: AttackCheck
     # 이전 회차까지 다뤘던 공격들
     earlier_attacks: tuple[AttackCheck, ...] = ()
     benign: tuple[BenignCheck, ...] = ()
+    # 수정안이 새로 더한 값들. 이 검사를 켜지 않은 실행에서는 비어 있다.
+    added_values: tuple[ValueCheck, ...] = ()
 
 
 @dataclass(frozen=True)

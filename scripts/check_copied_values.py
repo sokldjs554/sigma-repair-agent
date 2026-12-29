@@ -25,9 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_method import CACHE, RUNS, make_fixer, plain_rag_answers
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, load
-from sigma_repair_agent.repair.copied import Added
 from sigma_repair_agent.repair.episode import Bench, LoopSolver, Solved, Solver, prepare, run_item
 from sigma_repair_agent.sigma.runner import rule_digest
+from sigma_repair_agent.verdict import ValueCheck
 
 REPORT = ROOT / "reports" / "copied-values.json"
 SIGMA = CACHE / "sigma"
@@ -39,7 +39,7 @@ class Watching:
 
     def __init__(self, inner: Solver) -> None:
         self.name, self._inner = inner.name, inner
-        self.found: dict[str, tuple[Added, ...]] = {}  # 놓친 로그의 해시 → 새로 더한 값
+        self.found: dict[str, tuple[ValueCheck, ...]] = {}  # 놓친 로그의 해시 → 새로 더한 값
 
     def solve(self, bench: Bench) -> Solved:
         solved = self._inner.solve(bench)
