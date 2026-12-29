@@ -1,0 +1,265 @@
+{
+ "measured": 851,
+ "adopted": 124,
+ "listed": [
+  {
+   "run": "agent-c2.qwen3-14b-quote_insert",
+   "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "CommandLine"
+   ],
+   "changed": [],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent-c2.qwen3-14b-relocate",
+   "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "OriginalFileName"
+   ],
+   "changed": [
+    "or"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent-c2.qwen3-14b-rename",
+   "item": "5299fadf-f228-4526-8274-251db1960be9",
+   "adopted": true,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent-c2.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent-c2.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent-c2.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent.qwen3-14b-quote_insert",
+   "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "CommandLine"
+   ],
+   "changed": [],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent.qwen3-14b-relocate",
+   "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "OriginalFileName"
+   ],
+   "changed": [
+    "or"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent.qwen3-14b-rename",
+   "item": "5299fadf-f228-4526-8274-251db1960be9",
+   "adopted": true,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent_f1.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "agent_lookups.qwen3-14b",
+   "item": "dbc1f800-0fe0-4bc0-9c66-292c2abe3f78",
+   "adopted": true,
+   "cited_a_changed_field": false,
+   "cited": [
+    "OriginalFileName"
+   ],
+   "changed": [
+    "CommandLine"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "plain_rag-c2.qwen3-14b-rename",
+   "item": "5299fadf-f228-4526-8274-251db1960be9",
+   "adopted": true,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "plain_rag-c2.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "plain_rag-p1.phi-4-option_char",
+   "item": "9cc85849-3b02-4cb5-b371-3a1ff54f2218",
+   "adopted": false,
+   "cited_a_changed_field": true,
+   "cited": [
+    "CommandLine"
+   ],
+   "changed": [
+    "CommandLine"
+   ],
+   "exclusions_added": 1
+  },
+  {
+   "run": "plain_rag-p1.phi-4-relocate",
+   "item": "4ede543c-e098-43d9-a28f-dd784a13132f",
+   "adopted": false,
+   "cited_a_changed_field": true,
+   "cited": [
+    "CommandLine",
+    "Image",
+    "OriginalFileName"
+   ],
+   "changed": [
+    "CommandLine",
+    "OriginalFileName"
+   ],
+   "exclusions_added": 1
+  },
+  {
+   "run": "plain_rag.qwen3-14b-rename",
+   "item": "5299fadf-f228-4526-8274-251db1960be9",
+   "adopted": true,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  },
+  {
+   "run": "plain_rag.qwen3-14b",
+   "item": "27ba3207-dd30-4812-abbf-5d20c57d474e",
+   "adopted": false,
+   "cited_a_changed_field": false,
+   "cited": [
+    "Image"
+   ],
+   "changed": [
+    "OriginalFileName"
+   ],
+   "exclusions_added": 0
+  }
+ ]
+}

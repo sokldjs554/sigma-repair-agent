@@ -123,6 +123,8 @@ class Bench:
     target_records: tuple[int, ...]  # 로그 안에서 룰이 잡았어야 할 이벤트의 기록 번호
     run: Callable[[str, Path], RunResult]  # 룰을 저장소 하나에 돌린다(결과를 기억해 둔다)
     measure: Callable[[str], Evidence]  # 수정안을 놓친 공격, 예전 공격, 정상 로그에 돌린다
+    # 무엇에 견줘 재는가: 정상 로그의 내용과 켜 둔 검사. 이것이 다르면 예전 판정을 쓸 수 없다.
+    basis: tuple[str, ...] = ()
 
     def explain(self, proposal: Proposal) -> list[Problem]:
         """실행 전 검사. 걸린 것이 있으면 수정안을 돌리지 않는다."""
@@ -231,10 +233,12 @@ def run_item(
             cache[key] = run_rule(rule, store, timeout_s=300.0 if store in slow else 60.0)
         return cache[key]
 
-    sizes = {}
-    for name, store in benign.items():
+    sizes, basis = {}, [f"check_copied={check_copied}"]
+    for name, store in sorted(benign.items()):
         with sqlite3.connect(f"file:{store}?mode=ro", uri=True) as db:
-            sizes[name] = int(read_meta(db)["events"])
+            meta = read_meta(db)
+        sizes[name] = int(meta["events"])
+        basis.append(f"{name}={meta['logset_sha256']}")
 
     starts: dict[tuple[str, Path], int] = {}
 
@@ -326,6 +330,7 @@ def run_item(
                 target_records=tuple(item.targets),
                 run=run,
                 measure=measure,
+                basis=tuple(basis),
             )
             solved = solver.solve(bench)
             if solved.adopted is not None:

@@ -90,6 +90,7 @@
 | 5 | U3의 사례를 정해 둔 규칙으로 뽑는 스크립트(`scripts/build_benign_cases.py`), 과제 카드, 답안의 형식 검사 | Claude | 판단은 적지 않았다 |
 | 5 | 검토 결과 정리(`docs/benign-review.md`)와 두 번 센 실행 찾기(`scripts/count_double_logged.py`) | Claude | 판단과 상한은 사용자의 답안 그대로 옮겼다 |
 | 5 | 정상 로그에 걸린 건수를 실행 단위로 세기(`logs/starts.py`) | 구현은 Claude, 세는 방법은 사용자가 결정 | `decide`와 채점 함수는 바꾸지 않았다 |
+| 5 | 실패 시험과 그 문서(`tests/test_failures.py`, `docs/failures.md`), 저장된 판정을 다시 쓰는 조건 수정 | Claude | 막지 못하는 두 경우는 시험에 남겨 두었다 |
 
 ## 사용자 과제
 

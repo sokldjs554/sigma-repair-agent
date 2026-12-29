@@ -16,6 +16,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
+from sigma_repair_agent import verdict
 from sigma_repair_agent.agent.graph import Deps, Options, build_graph, to_attempt
 from sigma_repair_agent.agent.routing import Route, Routing, route
 from sigma_repair_agent.knowledge.store import Knowledge
@@ -26,6 +27,8 @@ from sigma_repair_agent.repair.plain_rag import method_name
 from sigma_repair_agent.repair.proposal import Attempt, visible_fields
 from sigma_repair_agent.tools.base import LogSet, Scope
 
+# 판정 기준을 적은 파일의 해시. 기준을 고치면 예전 기준으로 끝난 회차를 이어 쓰지 않는다.
+CRITERIA = hashlib.sha256(Path(verdict.__file__).read_bytes()).hexdigest()
 ATTACK_LOGS = "attack"  # 조회 도구에서 공격 로그 묶음을 부르는 이름
 
 
@@ -62,8 +65,16 @@ class AgentSolver:
             self._saver = SqliteSaver(sqlite3.connect(checkpoints, check_same_thread=False))
 
     def thread(self, bench: Bench) -> str:
-        """회차 하나를 가리키는 이름. 방식, 지금의 룰, 놓친 로그가 같으면 같은 회차다."""
-        text = "\n".join([self.name, bench.case.rule, bench.target[1]])
+        """회차 하나를 가리키는 이름.
+
+        방식, 지금의 룰, 놓친 로그와 함께 판정의 근거(예전 공격, 정상 로그, 켜 둔 검사, 판정 기준)가
+        모두 같아야 같은 회차다. 하나라도 바뀌면 저장된 판정을 쓰지 않고 처음부터 다시 검증한다.
+        """
+        seen = ",".join(sha256 for _, sha256 in bench.seen)
+        records = ",".join(map(str, bench.target_records))
+        text = "\n".join(
+            [self.name, bench.case.rule, bench.target[1], seen, records, *bench.basis, CRITERIA]
+        )
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
 
     def _scope(self, bench: Bench) -> Scope:
