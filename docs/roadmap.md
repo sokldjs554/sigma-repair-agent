@@ -195,7 +195,7 @@
 | LLM 연결 계층: 연결 대상 교체, 응답 저장과 재생, 모델 파일 고정 | 끝 | `sigma_repair_agent.llm`, `scripts/get_model.py` |
 | 검색: 기법 설명, 필드 사전, 연습용 룰, 변형별 수정 노트 | 끝 | `sigma_repair_agent.knowledge` |
 | 비교 대상 2, 일반 RAG | 코드와 테스트 끝. 두 모델(`qwen3-14b`, `phi-4`)로 연습용의 다섯 조건을 지시문 1판과 2판으로 모두 돌렸고, 여기서 재생한 결과가 같다. 2판에서 형식 문제는 줄었지만 채점 로그까지 잡은 회차는 두 모델 모두 0이다. 지시문은 2판으로 고정([`repair.md`](repair.md)) | `sigma_repair_agent.repair.plain_rag`, [`kaggle.md`](kaggle.md) |
-| U3 오탐 사례 검토 | 사용자 과제, 시작 전 | |
+| U3 오탐 사례 검토 | 사용자 과제, 검토 전 | [`tasks/U3.md`](tasks/U3.md) |
 
 계획과 달라진 것:
 

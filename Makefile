@@ -62,4 +62,5 @@ benign-stores:
 runs: benign-stores evalset recordings
 	uv run python scripts/replay_stored.py
 	uv run python scripts/check_copied_values.py --check
+	uv run python scripts/build_benign_cases.py --check
 	uv run python scripts/render_runs.py --check
