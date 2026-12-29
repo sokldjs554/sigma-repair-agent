@@ -56,7 +56,7 @@ Kaggle이 잘 되지 않을 때 쓴다. 같은 스크립트를 돌리고, 결과
 METHODS="agent_lookups" CONDITIONS="-" MODELS=qwen3-14b bash scripts/kaggle_run.sh
 ```
 
-`agent_lookups`는 `agent`에 읽기 전용 조회 도구 셋을 더 준 것이다. 한 조건만 먼저 돌리는 것은, 모델이 도구를 부르지 않으면 나머지 조건을 돌릴 이유가 없기 때문이다. 앞서 돌린 두 방식은 `METHODS="agent retry_blind"`이고 `CONDITIONS`를 빼면 다섯 조건을 모두 돈다.
+`agent_lookups`는 `agent`에 읽기 전용 조회 도구 셋을 더 준 것이다. 이 실행은 끝났고 결과가 저장소에 있으므로, 지금 그대로 돌리면 건너뛴다. 다음에 돌릴 것이 정해지면 실행 칸을 바꾼다. 앞서 돌린 두 방식은 `METHODS="agent retry_blind"`이고 `CONDITIONS`를 빼면 다섯 조건을 모두 돈다.
 
 `agent`는 실행 결과를 돌려주고 다시 고치게 하는 방식이다. 돌려주는 글은 지금 2판이고, 1판으로 다시 돌리려면 `agent_f1`이라고 적는다. `retry_blind`는 결과를 알려 주지 않고 같은 횟수만 다시 묻는 비교 대상이다([`agent.md`](agent.md)). 두 방식 모두 첫 질문은 일반 RAG와 같아서, 저장소에 있는 일반 RAG의 답을 그대로 쓰고 그 뒤의 질문만 새로 묻는다.
 
