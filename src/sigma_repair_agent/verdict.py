@@ -114,8 +114,8 @@ class Decision:
 # 무관하게 보류된다. ERROR는 하나라도 있으면 보류다.
 
 # 묶음 하나에서 사람이 하나씩 볼 만한 건수의 상한. 알려진 오탐을 뺀 뒤에도 남은 SigmaHQ 룰 세 개는
-# 3~4건이었고, 일부러 넓게 쓴 룰은 Windows 7 묶음에서 27건이었다. 그 사이의 값으로 골랐다.
-# 근거가 된 룰이 네 개뿐이라 잠정값이다. U3에서 오탐 사례를 검토한 뒤 다시 정한다.
+# 3~4건이었고, 일부러 넓게 쓴 룰은 Windows 7 묶음에서 실행으로 세어 14번이었다. 그 사이의 값으로
+# 골랐다. U3에서 수정안 룰 네 개를 더 보았지만 바꿀 근거가 없어 그대로 둔다(docs/benign-review.md).
 BENIGN_LIMIT = 10
 
 _CANNOT_RUN = (Status.INVALID_RULE, Status.UNSUPPORTED)
