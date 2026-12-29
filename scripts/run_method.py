@@ -15,6 +15,10 @@
 하나에서 조회를 셋까지만 실행하던 첫 실행의 설정), `agent_nohistory`, `agent_n2`(수정안을 두 번까지
 받는다).
 
+`--criteria`는 채택 기준의 판이다. 2판(지금)은 놓친 이벤트에서 옮겨 적은 값이 있는 수정을 보류한다.
+1판은 그 검사가 생기기 전의 기준이고, 그때 돌린 실행을 재생할 때만 쓴다. 2판으로 돌린 실행은
+이름에 `-c2`가 붙는다.
+
 `--withhold`에 적은 변형 종류는 그 방식에 알려 주지 않는다(그 종류의 지식을 뺀다).
 
 LLM을 쓰는 방식은 `--llm-url`을 주면 그 서버에 묻고 응답을 `reports/llm/`에 저장한다. 주지
@@ -81,16 +85,17 @@ def knowledge(sigma: str, attack: str) -> Knowledge:
     return _knowledge[(sigma, attack)]
 
 
-def run_name(method: str, withheld: list[str], llm: dict | None) -> str:
+def run_name(method: str, withheld: list[str], llm: dict | None, criteria: int) -> str:
+    if criteria != 1:
+        method = f"{method}-c{criteria}"
     if llm is None:
-        return RuleBasedFixer(withheld).name
+        return "-".join([method, *sorted(withheld)])
     return method_name(method, load_profiles()[llm["model"]], withheld, llm["prompt"])
 
 
-def plain_rag_answers(llm: dict, split: str) -> Path:
+def plain_rag_answers(llm: dict, split: str, criteria: int = 1) -> Path:
     """같은 모델, 같은 조건으로 일반 RAG가 받아 둔 응답의 파일."""
-    profile = load_profiles()[llm["model"]]
-    name = method_name("plain_rag", profile, llm["withheld"], llm["prompt"])
+    name = run_name("plain_rag", llm["withheld"], llm, criteria)
     return Path(llm["stored"]).parent / f"{name}.{split}.jsonl"
 
 
@@ -111,6 +116,8 @@ def make_fixer(
             # 에이전트의 첫 질문은 일반 RAG의 질문과 같다. 같은 질문은 다시 묻지 않고 일반 RAG가
             # 받아 둔 답을 쓴다. 그래야 두 방식의 차이가 첫 답이 아니라 그 뒤에서만 난다.
             stored.insert(0, Path(llm["plain"]))
+        # 같은 요청의 답이 여럿이면 뒤의 파일, 곧 이 실행 자신의 답을 쓴다.
+        stored = [*(Path(p) for p in llm.get("before", [])), *stored]
         client = Recorded(server, fresh, known=load_responses(stored))
         docs = knowledge(llm["sigma"], llm["attack"])
         if options is not None:
@@ -119,9 +126,11 @@ def make_fixer(
     raise SystemExit(f"unknown method: {method}")
 
 
-def _attempt(attempt) -> dict:  # type: ignore[no-untyped-def]
+def _attempt(attempt, criteria: int) -> dict:  # type: ignore[no-untyped-def]
     decision = attempt.decision
     return {
+        # 2판에서는 보류의 이유가 둘 이상일 수 있어 사유를 전부 적는다
+        **({"reasons": list(decision.reasons)} if decision and criteria != 1 else {}),
         "steps": [step.recipe for step in attempt.proposal.steps],
         "rule_sha256": rule_digest(attempt.proposal.rule),
         "problems": list(attempt.problems),
@@ -130,7 +139,7 @@ def _attempt(attempt) -> dict:  # type: ignore[no-untyped-def]
     }
 
 
-def _record(run: ItemRun, recordings: list | None, calls: int | None) -> dict:
+def _record(run: ItemRun, recordings: list | None, calls: int | None, criteria: int) -> dict:
     return {
         **({} if calls is None else {"llm_calls": calls}),
         "benign_hits_before": run.outcome.benign_hits_before,
@@ -145,7 +154,7 @@ def _record(run: ItemRun, recordings: list | None, calls: int | None) -> dict:
                 "earlier_total": t.outcome.earlier_total,
                 "earlier_lost": t.outcome.earlier_lost,
                 "benign_hits": t.outcome.benign_hits,
-                "attempts": [_attempt(a) for a in t.attempts],
+                "attempts": [_attempt(a, criteria) for a in t.attempts],
                 # 에이전트만 적는다: 회차가 어떻게 끝났는지와, 그래프가 지나간 단계
                 **({"ending": t.ending, "log": list(t.log)} if t.ending else {}),
             }
@@ -155,11 +164,11 @@ def _record(run: ItemRun, recordings: list | None, calls: int | None) -> dict:
 
 
 def _work(job: tuple) -> tuple[str, dict, list]:
-    item, method, withheld, sigma, files, benign, rec_store, rec_rows, out, llm = job
+    item, method, withheld, sigma, files, benign, rec_store, rec_rows, out, llm, criteria = job
     base_rule = (Path(sigma) / item.rule).read_text(encoding="utf-8")
     workspace = prepare(item, Path(sigma), Path(files), Path(out) / "stores")
     fixer, client = make_fixer(method, withheld, llm, item.id)
-    run = run_item(item, base_rule, fixer, workspace, benign)
+    run = run_item(item, base_rule, fixer, workspace, benign, check_copied=criteria != 1)
     for store in (workspace.visible, workspace.hidden):
         if store is not None:
             store.unlink(missing_ok=True)
@@ -180,7 +189,11 @@ def _work(job: tuple) -> tuple[str, dict, list]:
         rules.mkdir(parents=True, exist_ok=True)
         (rules / f"{item.id}.yml").write_text(run.final_rule, encoding="utf-8")
     used = client.used if client is not None else []
-    return item.id, _record(run, recordings, len(used) if client is not None else None), used
+    return (
+        item.id,
+        _record(run, recordings, len(used) if client is not None else None, criteria),
+        used,
+    )
 
 
 def main() -> int:
@@ -207,6 +220,9 @@ def main() -> int:
         default=CURRENT_PROMPT,
         choices=sorted(PROMPTS),
         help="지시문의 판. 예전 판으로 받은 응답을 재생할 때만 바꾼다",
+    )
+    parser.add_argument(
+        "--criteria", type=int, default=2, choices=(1, 2), help="채택 기준의 판. 위 설명을 본다"
     )
     parser.add_argument(
         "--work-dir",
@@ -252,7 +268,9 @@ def main() -> int:
         if args.model not in load_profiles():
             print(f"--model은 {sorted(load_profiles())} 가운데 하나여야 한다", file=sys.stderr)
             return 2
-        name = run_name(args.method, args.withhold, {"model": args.model, "prompt": args.prompt})
+        name = run_name(
+            args.method, args.withhold, {"model": args.model, "prompt": args.prompt}, args.criteria
+        )
         if not load_profiles()[args.model].evaluation:
             # 동작 확인용 모델의 결과는 보고서 폴더에 두지 않는다.
             runs_dir = responses_dir = CACHE / "runs" / "not-for-evaluation"
@@ -269,7 +287,15 @@ def main() -> int:
             "sigma": str(args.sigma),
             "attack": str(args.attack),
         }
-        llm["plain"] = str(plain_rag_answers(llm, args.split))
+        llm["plain"] = str(plain_rag_answers(llm, args.split, args.criteria))
+        # 기준만 다른 1판의 실행에서 같은 요청을 이미 물었으면 그 답을 쓴다. 그래야 두 판의 차이가
+        # 기준에서만 난다.
+        llm["before"] = [
+            str(plain_rag_answers(llm, args.split)),
+            str(
+                responses_dir / f"{run_name(args.method, args.withhold, llm, 1)}.{args.split}.jsonl"
+            ),
+        ]
         leaks = check_knowledge(knowledge(llm["sigma"], llm["attack"]), evalset)
         if leaks:
             print("\n".join(leaks), file=sys.stderr)
@@ -292,7 +318,7 @@ def main() -> int:
             return 1
         rec_rows = report["items"]
 
-    name = f"{run_name(args.method, args.withhold, llm)}.{args.split}"
+    name = f"{run_name(args.method, args.withhold, llm, args.criteria)}.{args.split}"
     out = CACHE / "runs" / name
     items: tuple[Item, ...] = evalset.split(args.split)
     if args.first:
@@ -312,6 +338,7 @@ def main() -> int:
             rec_rows.get(item.id, []),
             str(out),
             llm,
+            args.criteria,
         )
         for item in items
     ]
@@ -333,6 +360,7 @@ def main() -> int:
         "engine_version": ENGINE_VERSION,
         "benign_sets": benign_sets,
         "recordings_measured": bool(args.recordings),
+        **({} if args.criteria == 1 else {"criteria": args.criteria}),
         "items": results,
     }
     if llm is not None:
@@ -351,7 +379,7 @@ def main() -> int:
             "completion_tokens": sum(r["completion_tokens"] or 0 for r in used),
         }
         if options is not None:
-            shared = set(load_responses([Path(llm["plain"])]))
+            shared = set(load_responses([Path(llm["before"][0]), Path(llm["plain"])]))
             report["agent"] = {
                 "feedback": options.feedback.value,
                 "feedback_version": options.feedback_version,

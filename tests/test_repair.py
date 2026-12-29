@@ -19,7 +19,7 @@ from sigma_repair_agent.repair.proposal import (
 )
 from sigma_repair_agent.repair.rule_based import RECIPES, RuleBasedFixer, build
 from sigma_repair_agent.sigma.runner import Status, run_rule
-from sigma_repair_agent.verdict import decide
+from sigma_repair_agent.verdict import Verdict, decide
 from tests.logs_helper import make_store, process, rule
 
 NET = "C:\\Windows\\System32\\net.exe"
@@ -365,3 +365,18 @@ def test_the_value_check_reaches_the_verdict_only_when_it_is_on(
     given.clear()
     run_item(item, RULE, RuleBasedFixer(), workspace, benign, check_copied=True)
     assert any(given)
+
+
+def test_a_repair_that_copies_the_missed_event_is_held_when_the_check_is_on(
+    tmp_path: Path,
+) -> None:
+    # 따옴표 규칙을 빼면 규칙 기반은 놓친 명령줄을 그대로 더하는 마지막 수단까지 간다.
+    item, sigma, files, benign = scenario(tmp_path)
+    workspace = prepare(item, sigma, files, tmp_path / "work")
+    fixer = RuleBasedFixer(["quote_insert"])
+    before = run_item(item, RULE, fixer, workspace, benign).rounds[1]
+    after = run_item(item, RULE, fixer, workspace, benign, check_copied=True).rounds[1]
+    assert before.outcome.adopted and not all(before.outcome.scoring_hits)
+    assert not after.outcome.adopted
+    decision = after.attempts[-1].decision
+    assert decision is not None and decision.verdict is Verdict.HOLD

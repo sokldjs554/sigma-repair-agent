@@ -1,8 +1,8 @@
-"""저장된 모델 응답으로 LLM 실행을 다시 돌려, 커밋된 결과와 같은지 확인한다.
+"""저장된 모델 응답으로 연습용 실행을 전부 다시 돌려, 커밋된 결과와 같은지 확인한다.
 
     uv run python scripts/replay_stored.py
 
-모델 서버 없이 돈다. `reports/runs/`에 있는 LLM 실행의 보고서마다 같은 조건으로 `run_method.py`를
+모델 서버 없이 돈다. `reports/runs/`에 있는 보고서마다 같은 조건으로 `run_method.py`를
 `--check`로 부른다. 저장된 응답이 없는 요청이 나오거나 결과가 다르면 실패한다. 실행끼리는
 서로 기대는 것이 없어서 CPU 수만큼 나란히 돌린다.
 """
@@ -24,15 +24,11 @@ def main() -> int:
     commands: list[tuple[str, list[str]]] = []
     for path in reports:
         report = json.loads(path.read_text(encoding="utf-8"))
-        if not report.get("model"):
-            continue  # LLM을 쓰지 않는 방식은 `make runs`가 따로 돌린다
         command = [
             sys.executable,
             str(ROOT / "scripts" / "run_method.py"),
             "--method",
             report["method"],
-            "--model",
-            report["model"]["name"],
             "--split",
             "dev",
             "--check",
@@ -42,6 +38,9 @@ def main() -> int:
             f"win7={CACHE / 'stores' / 'win7.sqlite'}",
             f"win10={CACHE / 'stores' / 'win10.sqlite'}",
         ]
+        command += ["--criteria", str(report.get("criteria", 1))]
+        if "model" in report:
+            command += ["--model", report["model"]["name"]]
         if report.get("recordings_measured"):
             command += ["--recordings", str(CACHE / "recordings" / "process.sqlite")]
         if "prompt_version" in report:
@@ -64,7 +63,7 @@ def main() -> int:
     if failed:
         print(f"커밋된 결과와 같지 않은 실행 {len(failed)}개: {', '.join(failed)}")
         return 1
-    print(f"저장된 응답으로 다시 돌린 실행 {len(commands)}개가 커밋된 결과와 같다")
+    print(f"다시 돌린 실행 {len(commands)}개가 커밋된 결과와 같다")
     return 0
 
 

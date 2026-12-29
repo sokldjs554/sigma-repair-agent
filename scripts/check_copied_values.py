@@ -123,6 +123,8 @@ def main() -> int:
     jobs = []
     for path in sorted(RUNS.glob("*.dev.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
+        if report.get("criteria", 1) != 1:
+            continue  # 이 검사를 이미 켜고 돌린 실행이다
         jobs += [
             (path.name, item_id)
             for item_id, item in report["items"].items()

@@ -65,6 +65,8 @@ def _load(split: str) -> dict[tuple[str, tuple[str, ...]], dict]:
             if version != CURRENT_PROMPT:
                 label += f", 지시문 {version}판"
             label += f" ({report['model']['name']})"
+        if report.get("criteria", 1) != 1:
+            label += ", 외운 값 보류"
         runs[(label, tuple(report["withheld"]))] = report
     return runs
 
@@ -80,13 +82,17 @@ def _ending(rnd: dict) -> str:
     if last["problems"]:
         wrong_shape = last["problems"][0].startswith("출력이 정해진 형식이 아니다")
         return "답이 정해진 형식이 아님" if wrong_shape else "실행 전 검사에서 걸림"
-    return {"hold": "보류 (오탐이 늘어남)", "reject": "기각"}[last["verdict"]]
+    if last["verdict"] == "reject":
+        return "기각"
+    copied = any("옮겨 적은 값" in reason for reason in last.get("reasons", []))
+    return "보류 (외운 값)" if copied else "보류 (오탐이 늘어남)"
 
 
 ENDINGS = (
     "채택, 채점 로그를 전부 잡음",
     "채택, 채점 로그는 놓침",
     "보류 (오탐이 늘어남)",
+    "보류 (외운 값)",
     "기각",
     "실행 전 검사에서 걸림",
     "답이 정해진 형식이 아님",

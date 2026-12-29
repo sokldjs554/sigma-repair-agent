@@ -44,4 +44,6 @@ uv run pytest tests/test_verdict.py -v
 
 구현 전에는 새 테스트가 `xfail`로 나온다. `decide`가 `added_values`를 읽기 시작하면 실제로 통과하거나 실패한다.
 
+2026-12-29에 사용자가 구현했다(커밋 `9818c7c`). 정한 기준과 이유는 `src/sigma_repair_agent/verdict.py`의 "판정 기준" 6번과 7번에 있다.
+
 끝나면 커밋은 사용자 이름으로 한다. 힌트가 필요하면 요청하면 된다. 받았으면 받았다고 적는다.
