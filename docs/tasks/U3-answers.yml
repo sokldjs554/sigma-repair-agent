@@ -10,95 +10,163 @@
 
 사례들:
   - 사례: 1
-    판단:
+    판단: 정상행위
     이유: |-
+      del 명령이 맞다. 지운 대상은 CommandLine의 AppData\Local\Microsoft\OneDrive\StandaloneUpdater\OneDriveSetup.exe이고,
+      ParentImage는 explorer.exe(그 위는 userinit.exe, winlogon.exe)다. 로그온 직후 OneDrive가 업데이트용 설치 파일을
+      치우는 동작으로 본다. 지우는 대상이 OneDrive 자신의 폴더 안이다.
 
   - 사례: 2
-    판단:
+    판단: 정상행위
     이유: |-
+      rmdir /s /q가 맞다. 지운 폴더는 AppData\Local\Microsoft\OneDrive\22.002.0103.0004로, 이름이 버전 번호인
+      OneDrive의 옛 버전 폴더다. 사례 1과 같은 explorer.exe → cmd.exe 흐름이고 시각도 0.3초 차이라
+      같은 업데이트 정리로 본다.
 
   - 사례: 3
-    판단:
+    판단: 정상행위
     이유: |-
+      조건(IntegrityLevel High, conhost.exe 0xffffffff -ForceV1)은 그대로 맞다. ParentImage는 Temp의 SetUserFTA.exe이고,
+      그 위가 klcp_full_unattended.ini를 쓰는 설치 프로그램이라 코덱 팩이 파일 연결(.ram mplayerc64.ram)을 잡는 중이다.
+      이 명령줄은 콘솔 프로그램에 conhost가 붙을 때의 형태라서, 높은 권한의 콘솔 프로그램이면 대부분 걸린다.
+      등급이 informational인 이유로 본다.
 
   - 사례: 4
-    판단:
+    판단: 정상행위
     이유: |-
+      CommandLine의 /factory,{75dff2b7-...}와 svchost.exe -k DcomLaunch 부모는 룰이 찾는 '프로세스 트리를 끊고 실행'하는
+      형태가 맞다. 자식이 C:\Program Files\Notepad++\notepad++.exe로 설치된 편집기라 정상 실행으로 본다.
+      누가 COM으로 explorer를 불렀는지는 앞 기록이 없어 모른다.
 
   - 사례: 5
-    판단:
+    판단: 판단불가
     이유: |-
+      Security 4688 기록이라 Image만 있고 CommandLine과 ParentImage가 없다. 이 룰은 ParentImage로 explorer.exe 등을
+      빼는데, 그 값이 없으면 예외가 적용되지 않아 모든 powershell.exe가 걸린다. 비대화형인지 알 수 없다.
+      같은 시각의 Sysmon 1번 이벤트나, 부모 프로세스와 명령줄이 있으면 판단할 수 있다.
 
   - 사례: 6
-    판단:
+    판단: 정상행위
     이유: |-
+      -NonInteractive -WindowStyle Hidden이라 룰이 찾는 비대화형 실행이 맞다. ParentImage는 설치 매체의
+      E:\Office\Setup32.exe ELEVATED이고, 명령은 Get-AppxPackage Microsoft.Office.Desktop으로 설치 여부를 확인해
+      Temp의 .scratch 파일에 0이나 1을 적는 것뿐이다. Office 설치 프로그램의 사전 점검으로 본다.
+      Setup32.exe의 서명은 자료에 없다.
 
   - 사례: 7
-    판단:
+    판단: 오탐
     이유: |-
+      룰 제목은 AppData에서 PowerShell 스크립트 실행인데, 여기서 AppData는 결과를 저장하는 곳
+      (> ...\AppData\Local\Temp\uninstall.out)일 뿐이고 AppData의 파일을 실행하지 않는다. 명령은 레지스트리에서
+      Evernote의 UninstallString을 읽는 것이고 부모는 Downloads의 Evernote 설치 파일이다.
+      룰 설명의 'AppData를 언급하는 실행'을 그대로 따르면 정상행위로도 볼 수 있다.
 
   - 사례: 8
-    판단:
+    판단: 정상행위
     이유: |-
+      regedit.exe /s로 .reg를 가져오는, 룰이 찾는 행위가 맞다. 파일은 C:\Program Files (x86)\Evernote\... 아래의
+      EvernoteOLRD_install.reg이고 부모가 msiexec.exe /V라 Evernote 설치의 한 단계로 본다.
+      .reg 파일의 내용은 자료에 없다.
 
   - 사례: 9
-    판단:
+    판단: 오탐
     이유: |-
+      이름을 바꿔 숨긴 실행 파일이 아니다. winrar-x32-611d.exe는 배포되는 설치 파일 이름이고, 설치 파일의
+      OriginalFileName이 WinRAR.exe로 적혀 있어 걸렸다. Company는 Alexander Roshal이고 부모는 firefox.exe라
+      내려받아 바로 실행한 것이다. 서명과 해시는 자료에 없다.
 
   - 사례: 10
-    판단:
+    판단: 정상행위
     이유: |-
+      파일 이름이 실제로 바뀌어 있다(OriginalFileName WinRAR.exe, 실행 이름 Temp의 target.exe). 다만 부모가
+      Ninite.exe이고 /S(조용히 설치)로 실행해 자식 C:\Program Files\WinRAR\uninstall.exe /setup이 뒤따른다.
+      설치 도구 Ninite가 받은 설치 파일을 target.exe로 두고 돌리는 것으로 본다. 서명은 자료에 없다.
 
   - 사례: 11
-    판단:
+    판단: 정상행위
     이유: |-
+      sc.exe create ... binPath=로 서비스를 만드는 행위가 맞다. 부모는 Dropbox.exe /install이고 서비스 이름은
+      DbxSvc다. 룰에 Dropbox 예외가 있지만 ParentImage가 Dropbox\Client\가 아니라 Dropbox\Client_141.4.3299\라서
+      빠지지 않았다. 예외의 경로를 고치면 걸리지 않을 사례다.
 
   - 사례: 12
-    판단:
+    판단: 정상행위
     이유: |-
+      schtasks.exe /Create가 맞다. 작업 이름은 klcp_update이고 부모는 klcp_full_unattended.ini를 쓰는 설치 프로그램
+      (target.tmp)이라 K-Lite 코덱 팩의 업데이트 확인 작업 등록으로 본다. 작업이 무엇을 실행하는지는
+      /XML 파일의 내용이 있어야 확인된다.
 
   - 사례: 13
-    판단:
+    판단: 정상행위
     이유: |-
+      whoami.exe 실행은 룰이 찾는 계정 확인이 맞다. 부모는 인자 없는 powershell.exe이고 그 위가 VS Code의 터미널
+      (--type=ptyHost)이라, 사용자가 편집기 터미널에서 직접 친 것으로 본다. IntegrityLevel은 Medium이고
+      앞뒤에 다른 정찰 명령은 자료에 없다.
 
   - 사례: 14
-    판단:
+    판단: 의심
     이유: |-
+      Sysmon64.exe -c로 감시 설정을 바꾸는, 룰이 찾는 행위가 맞다. 실행 파일이 Downloads에 있고 설정은 Z:\sysmon-intense.xml을
+      쓰며 부모는 cmd.exe(High)다. 이름으로는 감시를 늘리는 설정 같지만 내용은 자료에 없고, 감시 설정 변경은
+      약하게 만드는 데도 쓰인다. 업무 환경이라면 설정 파일 내용과 관리자의 작업 기록을 확인한다.
 
   - 사례: 15
-    판단:
+    판단: 오탐
     이유: |-
+      더한 selection2(OriginalFileName|endswith: .exe)가 맞았다. chrome.exe는 이중 확장자도 긴 공백도 없다.
+      원래 파일 이름이 .exe로 끝나는 프로그램이면 모두 걸려서 624건이 됐다.
 
   - 사례: 16
-    판단:
+    판단: 오탐
     이유: |-
+      사례 15와 같은 조건이 맞았다. System32의 backgroundTaskHost.exe(부모 svchost.exe)로 이중 확장자가 아니다.
+      2015건.
 
   - 사례: 17
-    판단:
+    판단: 오탐
     이유: |-
+      더한 OriginalFileName|contains: WinRAR.exe가 맞았다. Downloads의 winrar-x32-611d.exe는 WinRAR를 까는 설치
+      파일이지 압축 프로그램을 낯선 폴더에서 쓰는 것이 아니다. 자식이 uninstall.exe /setup이라 설치였음을 알 수 있다.
 
   - 사례: 18
-    판단:
+    판단: 오탐
     이유: |-
+      사례 17과 같은 줄이 맞았다. Ninite가 /S로 돌린 설치 파일(target.exe)이고, 자식 uninstall.exe /setup으로
+      설치가 이어진다. WinRAR를 낯선 폴더에서 실행한 것이 아니다.
 
   - 사례: 19
-    판단:
+    판단: 오탐
     이유: |-
+      더한 selection_original(OriginalFileName: RUNDLL32.EXE)만으로 걸렸다. shell32.dll,OpenAs_RunDLL에 .msu를 넘긴
+      것은 explorer에서 파일을 열 때 뜨는 '연결 프로그램' 창이다. Qakbot의 부모 조건이나 ProgramData 같은 경로와
+      무관하다. 이 수정은 모든 rundll32를 잡는다.
 
   - 사례: 20
-    판단:
+    판단: 오탐
     이유: |-
+      사례 19와 같은 조건이다. shell32.dll,SHCreateLocalServerRunDll {CLSID} -Embedding이고 부모가
+      svchost.exe -k DcomLaunch라 Windows가 COM 서버를 띄운 것이다. Qakbot의 특징이 없다.
 
   - 사례: 21
-    판단:
+    판단: 오탐
     이유: |-
+      ngen.exe이지 InstallUtil이 아니다. 고친 룰은 selection이 목록이 되어 항목이 '또는'으로 바뀌었고
+      (condition의 all of selection은 이를 '그리고'로 되돌리지 않는다), Image|contains: Microsoft.NET\Framework
+      하나로 걸렸다. Greenshot 설치 프로그램이 ngen install을 부른 것이다.
 
   - 사례: 22
-    판단:
+    판단: 오탐
     이유: |-
+      mscorsvw.exe(.NET 최적화 서비스)이고 부모는 ngen.exe ExecuteQueuedItems, User는 SYSTEM이다. 사례 21과 같이
+      Image|contains: Microsoft.NET\Framework 하나로 걸렸다. InstallUtil도 /logfile= 도 없다.
 
 # 사례를 다 본 뒤에 적는다. 지금 값은 10이다(verdict.py의 BENIGN_LIMIT).
 상한:
-  값:
+  값: 10
   이유: |-
-
+    지금 값 10을 그대로 둔다.
+    15~22의 네 룰에서 묶음 중 큰 건수는 이중 확장자 2015, InstallUtil 584, Qakbot 6, WinRAR 2다. 6부터 583 사이의
+    어떤 값을 골라도 앞의 둘은 기각, 뒤의 둘은 보류로 같아서, 이 자료는 10을 다른 값으로 바꿀 근거가 되지 않는다.
+    1~6건짜리도 본 사례는 모두 오탐이었지만, 1건짜리 오탐이 있어 상한으로는 가를 수 없다. 그래서 적은 건수는
+    보류로 두고 사람이 본다. 5로 낮추면 Qakbot은 기각이 되지만, 한 룰에 맞춘 값이 된다.
+    한계: 각 건수에서 한 건씩만 보았고, 수정안 룰 네 개뿐이다.
