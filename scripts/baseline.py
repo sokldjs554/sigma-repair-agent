@@ -32,6 +32,7 @@ from sigma_repair_agent.evalset.model import (
     load,
     verify_files,
 )
+from sigma_repair_agent.logs.starts import count_starts
 from sigma_repair_agent.logs.store import build_store, read_meta
 from sigma_repair_agent.sigma.runner import ENGINE_VERSION, Status, run_rule
 
@@ -99,8 +100,9 @@ def run_variants(evalset: Evalset, sigma: Path, files: Path, jobs: int) -> dict:
 def _run_benign(job: tuple[str, str, str]) -> tuple[str, str, object]:
     item_id, rule_path, store = job
     result = run_rule(Path(rule_path).read_text(encoding="utf-8"), Path(store), timeout_s=300)
-    value: object = result.match_count if result.status is Status.OK else result.status.value
-    return item_id, store, value
+    if result.status is not Status.OK:
+        return item_id, store, result.status.value
+    return item_id, store, count_starts(Path(store), [m.event_row for m in result.matches])
 
 
 def run_benign(evalset: Evalset, sigma: Path, stores: dict[str, Path], jobs: int) -> dict:

@@ -38,8 +38,9 @@ class BenignCheck:
 
     name: str
     status: Status
+    # 걸린 건수. 같은 프로세스 실행이 Security와 Sysmon에 모두 남은 것은 한 건으로 센다.
     hits: int
-    events: int
+    events: int  # 묶음에 든 이벤트 수
     # 고치기 전 룰이 같은 묶음에서 걸렸던 건수. 새 룰이면 None.
     hits_before: int | None = None
 

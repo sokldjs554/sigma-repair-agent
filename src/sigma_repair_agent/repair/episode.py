@@ -22,6 +22,7 @@ from typing import Protocol, runtime_checkable
 
 from sigma_repair_agent.evalset.model import Item, instance_file
 from sigma_repair_agent.logs.readers import ReadReport, read_log
+from sigma_repair_agent.logs.starts import count_starts
 from sigma_repair_agent.logs.store import build_store, read_meta
 from sigma_repair_agent.repair.copied import added_values
 from sigma_repair_agent.repair.proposal import (
@@ -235,9 +236,17 @@ def run_item(
         with sqlite3.connect(f"file:{store}?mode=ro", uri=True) as db:
             sizes[name] = int(read_meta(db)["events"])
 
+    starts: dict[tuple[str, Path], int] = {}
+
+    def started(rule: str, store: Path) -> int:
+        """정상 로그에서 걸린 실행 수. 두 로그에 모두 남은 실행은 한 번으로 센다."""
+        key = (rule, store)
+        if key not in starts:
+            starts[key] = count_starts(store, [m.event_row for m in run(rule, store).matches])
+        return starts[key]
+
     def benign_hits(rule: str) -> int:
-        results = [run(rule, store) for store in benign.values()]
-        return sum(len(r.matches) for r in results if r.status is Status.OK)
+        return sum(started(rule, s) for s in benign.values() if run(rule, s).status is Status.OK)
 
     def evidence(
         candidate: str, current: str, target: tuple[str, str], seen: list[tuple[str, str]]
@@ -259,9 +268,9 @@ def run_item(
                 BenignCheck(
                     set_name,
                     new.status,
-                    len(new.matches),
+                    started(candidate, store),
                     sizes[set_name],
-                    hits_before=len(old.matches) if old.status is Status.OK else None,
+                    hits_before=started(current, store) if old.status is Status.OK else None,
                 )
             )
         added: tuple[ValueCheck, ...] = ()
