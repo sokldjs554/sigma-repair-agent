@@ -1,0 +1,13 @@
+commit: 7a8fd76a44b41473ae8417afee2286e2f248a5ef
+code: 3670954fc9b1
+date_utc: 2026-12-28T17:45:25Z
+ollama: ollama version is 0.40.26
+methods: agent_lookups
+models: qwen3-14b
+conditions: -
+context_length: 16384
+finished: agent_lookups.qwen3-14b
+--- gpu
+name, memory.total [MiB], driver_version
+Tesla T4, 15360 MiB, 580.178.04
+Tesla T4, 15360 MiB, 580.178.04

@@ -12,6 +12,7 @@ from collections import Counter
 from sigma_repair_agent.evalset.model import ROOT
 
 RUNS = ROOT / "reports" / "runs"
+ANSWERS = ROOT / "reports" / "llm"
 
 
 def describe(report: dict) -> list[str]:  # type: ignore[type-arg]
@@ -68,6 +69,28 @@ def describe(report: dict) -> list[str]:  # type: ignore[type-arg]
     return lines
 
 
+def lookups(report: dict, answers: list[dict]) -> list[str]:  # type: ignore[type-arg]
+    """조회 도구를 준 실행에서, 모델이 요청한 조회와 실제로 실행된 조회."""
+    logs = [
+        e for item in report["items"].values() for r in item["rounds"] for e in r.get("log", [])
+    ]
+    done = Counter(e["tool"] for e in logs if e["step"] == "lookup")
+    failed = sum(e["step"] == "lookup" and not e["ok"] for e in logs)
+    asked: Counter[str] = Counter()
+    benign = 0
+    for answer in answers:
+        for name, arguments in answer.get("tool_calls") or []:
+            asked[name] += 1
+            if name != "test_detection":  # 이 도구는 모든 로그 묶음에 돌리므로 묶음을 고르지 않는다
+                benign += json.loads(arguments).get("logset") in report["benign_sets"]
+    tools = ", ".join(f"{name} {done[name]}/{asked[name]}" for name in sorted(asked))
+    return [
+        f"조회: 요청 {sum(asked.values())}번, 실행 {sum(done.values())}번(실패 {failed}번)",
+        f"  도구별 실행/요청: {tools}",
+        f"  정상 로그를 고른 요청: {benign}번",
+    ]
+
+
 def main() -> int:
     for path in sorted(RUNS.glob("*.dev.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
@@ -75,6 +98,9 @@ def main() -> int:
             continue
         print(f"--- {path.name}")
         print("\n".join(describe(report)))
+        if report["agent"]["lookups"]:
+            stored = (ANSWERS / f"{path.stem}.jsonl").read_text(encoding="utf-8")
+            print("\n".join(lookups(report, [json.loads(line) for line in stored.splitlines()])))
     return 0
 
 
