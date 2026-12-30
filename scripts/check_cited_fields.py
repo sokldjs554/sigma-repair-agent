@@ -20,7 +20,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_copied_values import BENIGN, SIGMA
-from run_method import CACHE, RUNS, earlier_answers, make_fixer, plain_rag_answers
+from run_method import CACHE, RUNS, checks, earlier_answers, make_fixer, plain_rag_answers
 from stored_runs import counted_reports
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, load
@@ -90,7 +90,7 @@ def look(job: tuple[str, str]) -> list[dict[str, Any]]:
     out = CACHE / "cited" / f"{name}.{item_id}"
     workspace = prepare(item, SIGMA, DEFAULT_FILES, out)
     rule = (SIGMA / item.rule).read_text(encoding="utf-8")
-    run_item(item, rule, watching, workspace, BENIGN, check_copied=criteria != 1)
+    run_item(item, rule, watching, workspace, BENIGN, **checks(criteria))
     for store in (workspace.visible, workspace.hidden):
         if store is not None:
             store.unlink(missing_ok=True)

@@ -15,9 +15,10 @@
 하나에서 조회를 셋까지만 실행하던 첫 실행의 설정), `agent_nohistory`(앞 회차의 수정을 알려 주지
 않는다), `agent_nosearch`(찾아온 자료를 주지 않는다), `agent_n2`(수정안을 두 번까지 받는다).
 
-`--criteria`는 채택 기준의 판이다. 2판(지금)은 놓친 이벤트에서 옮겨 적은 값이 있는 수정을 보류한다.
+`--criteria`는 채택 기준의 판이다. 2판은 놓친 이벤트에서 옮겨 적은 값이 있는 수정을 보류한다.
+3판(지금)은 거기에 더해, 놓친 이벤트에서 본 자리에만 차이를 허용한 정규식도 보류한다.
 1판은 그 검사가 생기기 전의 기준이고, 그때 돌린 실행을 재생할 때만 쓴다. 2판으로 돌린 실행은
-이름에 `-c2`가 붙는다.
+이름에 `-c2`, 3판은 `-c3`이 붙는다.
 
 `--withhold`에 적은 변형 종류는 그 방식에 알려 주지 않는다(그 종류의 지식을 뺀다).
 
@@ -76,6 +77,8 @@ BENIGN_REPORT = ROOT / "reports" / "baseline-benign.json"
 CACHE = ROOT / "data" / "cache"
 
 
+CRITERIA = 3  # 채택 기준의 지금 판
+
 _knowledge: dict[tuple[str, str], Knowledge] = {}
 
 
@@ -100,11 +103,16 @@ def plain_rag_answers(llm: dict, split: str, criteria: int = 1) -> Path:
     return Path(llm["stored"]).parent / f"{name}.{split}.jsonl"
 
 
-def earlier_answers(method: str, llm: dict, split: str) -> list[str]:
+def checks(criteria: int) -> dict[str, bool]:
+    """그 판의 기준에서 켜는 검사."""
+    return {"check_copied": criteria >= 2, "check_options": criteria >= 3}
+
+
+def earlier_answers(method: str, llm: dict, split: str, criteria: int = 2) -> list[str]:
     """이 실행보다 먼저 받아 둔 답의 파일들. 같은 질문은 다시 묻지 않고 그 답을 쓴다.
 
-    그래야 두 실행의 차이가 바꾼 것에서만 난다. 기준만 다른 1판의 실행이 그렇고, 에이전트에서 이력,
-    검색, 횟수만 바꾼 실행이 그렇다. 뒤에 있는 파일의 답이 앞선다.
+    그래야 두 실행의 차이가 바꾼 것에서만 난다. 기준만 다른 앞선 판의 실행이 그렇고, 에이전트에서
+    이력, 검색, 횟수만 바꾼 실행이 그렇다. 뒤에 있는 파일의 답이 앞선다.
     """
     folder = Path(llm["stored"]).parent
     methods = []
@@ -113,8 +121,9 @@ def earlier_answers(method: str, llm: dict, split: str) -> list[str]:
         full = replace(options, limit=Options().limit)
         for whole in (replace(full, history=True, search=True), full):
             if whole != options and (whole.method(), 1) not in methods:
-                methods += [(whole.method(), 1), (whole.method(), 2)]
-    names = [run_name(m, llm["withheld"], llm, c) for m, c in [*methods, (method, 1)]]
+                methods += [(whole.method(), c) for c in range(1, max(criteria, 2) + 1)]
+    before = [(method, c) for c in range(1, max(criteria, 2))]
+    names = [run_name(m, llm["withheld"], llm, c) for m, c in [*methods, *before]]
     return [
         str(plain_rag_answers(llm, split)),
         *(str(folder / f"{name}.{split}.jsonl") for name in names),
@@ -190,7 +199,7 @@ def _work(job: tuple) -> tuple[str, dict, list]:
     base_rule = (Path(sigma) / item.rule).read_text(encoding="utf-8")
     workspace = prepare(item, Path(sigma), Path(files), Path(out) / "stores")
     fixer, client = make_fixer(method, withheld, llm, item.id)
-    run = run_item(item, base_rule, fixer, workspace, benign, check_copied=criteria != 1)
+    run = run_item(item, base_rule, fixer, workspace, benign, **checks(criteria))
     for store in (workspace.visible, workspace.hidden):
         if store is not None:
             store.unlink(missing_ok=True)
@@ -244,7 +253,11 @@ def main() -> int:
         help="지시문의 판. 예전 판으로 받은 응답을 재생할 때만 바꾼다",
     )
     parser.add_argument(
-        "--criteria", type=int, default=2, choices=(1, 2), help="채택 기준의 판. 위 설명을 본다"
+        "--criteria",
+        type=int,
+        default=CRITERIA,
+        choices=(1, 2, 3),
+        help="채택 기준의 판. 위 설명을 본다",
     )
     parser.add_argument(
         "--work-dir",
@@ -313,7 +326,7 @@ def main() -> int:
             "attack": str(args.attack),
         }
         llm["plain"] = str(plain_rag_answers(llm, args.split, args.criteria))
-        llm["before"] = earlier_answers(args.method, llm, args.split)
+        llm["before"] = earlier_answers(args.method, llm, args.split, args.criteria)
         leaks = check_knowledge(knowledge(llm["sigma"], llm["attack"]), evalset)
         if leaks:
             print("\n".join(leaks), file=sys.stderr)

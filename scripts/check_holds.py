@@ -3,7 +3,7 @@
     uv run python scripts/check_holds.py            # 다시 세어 보고서를 쓴다
     uv run python scripts/check_holds.py --check    # 커밋된 보고서와 같은지 본다
 
-지금의 채택 기준(2판)으로 돌린 실행을 저장된 응답으로 재생한다. 채점 로그는 끝난 판정을 채점할
+`JUDGED` 판의 기준으로 돌린 실행을 저장된 응답으로 재생한다. 채점 로그는 끝난 판정을 채점할
 때만 쓴다. 판정이나 모델에 주는 글에는 들어가지 않는다.
 """
 
@@ -20,7 +20,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_copied_values import BENIGN, SIGMA
-from run_method import CACHE, RUNS, earlier_answers, make_fixer, plain_rag_answers
+from run_method import CACHE, RUNS, checks, earlier_answers, make_fixer, plain_rag_answers
 from stored_runs import counted_reports
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, Item, load
@@ -36,6 +36,7 @@ from sigma_repair_agent.repair.episode import (
 from sigma_repair_agent.sigma.runner import Status, rule_digest
 from sigma_repair_agent.verdict import Evidence, Verdict
 
+JUDGED = 2
 REPORT = ROOT / "reports" / "holds.json"
 
 
@@ -103,13 +104,13 @@ def look(job: tuple[str, str]) -> list[dict[str, Any]]:
             "attack": str(CACHE / "attack-stix" / "enterprise-attack-20.2.json"),
         }
         llm["plain"] = str(plain_rag_answers(llm, "dev", report["criteria"]))
-        llm["before"] = earlier_answers(report["method"], llm, "dev")
+        llm["before"] = earlier_answers(report["method"], llm, "dev", report["criteria"])
     fixer, _ = make_fixer(report["method"], report["withheld"], llm, item_id)
     workspace = prepare(item, SIGMA, DEFAULT_FILES, CACHE / "holds" / f"{name}.{item_id}")
     solver = fixer if isinstance(fixer, Solver) else LoopSolver(fixer)
     watching = Watching(solver, item, workspace)
     rule = (SIGMA / item.rule).read_text(encoding="utf-8")
-    run = run_item(item, rule, watching, workspace, BENIGN, check_copied=True)
+    run = run_item(item, rule, watching, workspace, BENIGN, **checks(report["criteria"]))
     for store in (workspace.visible, workspace.hidden):
         if store is not None:
             store.unlink(missing_ok=True)
@@ -125,10 +126,8 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="커밋된 보고서와 비교만 한다")
     args = parser.parse_args()
     jobs = []
-    for path in counted_reports():
+    for path in counted_reports((JUDGED,)):
         report = json.loads(path.read_text(encoding="utf-8"))
-        if report.get("criteria", 1) == 1:
-            continue
         jobs += [
             (path.name, item_id)
             for item_id, item in report["items"].items()

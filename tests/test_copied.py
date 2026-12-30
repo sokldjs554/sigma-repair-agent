@@ -106,3 +106,39 @@ def test_a_group_named_filter_is_still_checked_when_it_is_what_the_rule_looks_fo
 
 def test_a_value_the_rule_already_had_is_not_reported(check) -> None:  # type: ignore[no-untyped-def]
     assert check("  selection:\n    Image|endswith: '\\net.exe'\n  condition: selection") == {}
+
+
+def test_a_regex_that_allows_only_the_places_it_saw_counts_as_copied(tmp_path: Path) -> None:
+    """놓친 이벤트의 따옴표는 `de"le"te`에 있다. 예전 공격에는 따옴표가 없다."""
+    store = make_store(
+        tmp_path,
+        [
+            process(SYSTEM + "net.exe", "net use /delete", 1),
+            process(SYSTEM + "net.exe", 'net use /de"le"te', 2),
+        ],
+    )
+    sha = {m.record_id: m.file_sha256 for m in run_rule(ALL, store).matches}
+
+    def look(pattern: str, check_options: bool = True) -> tuple[bool | None, bool]:
+        (found,) = added_values(
+            BEFORE,
+            rule(f"  selection:\n    CommandLine|re: '{pattern}'\n  condition: selection"),
+            lambda text: run_rule(text, store),
+            {(sha[2], 2)},
+            {(sha[1], 1)},
+            check_options=check_options,
+        )
+        assert found.value == pattern
+        return found.copied, found.seen_places_only
+
+    assert look('/de"?le"?te') == (True, True)
+    assert look('/de"*le"*te') == (True, True)
+    assert look('/de(?:")?le["^]?te') == (True, True)
+    # 보지 않은 자리까지 허용했다
+    assert look('/"?d"?e"?l"?e"?t"?e') == (False, False)
+    # 없어도 되는 부분이 있지만 예전 공격에도 그대로 있다
+    assert look("net\\s*use\\s+/de.*te") == (False, False)
+    # 정규식으로 썼을 뿐 그대로 옮긴 것은 전부터 걸렸다
+    assert look('/de"le"te') == (True, False)
+    # 2판까지의 기준에서는 보지 않는다
+    assert look('/de"?le"?te', check_options=False) == (False, False)

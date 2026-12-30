@@ -218,6 +218,10 @@ def test_many_long_values_are_cut_and_counted() -> None:
     (unknown,) = fb.value_lines([ValueCheck("", "y", copied=None)])
     assert "`y`" in unknown and "could not be evaluated" in unknown
     assert fb.value_lines([ValueCheck("Image", "z", copied=False)]) == []
+    seen = ValueCheck("CommandLine|re", '/d"?elete', copied=True, seen_places_only=True)
+    (line,) = fb.value_lines([seen])
+    assert '`CommandLine|re: /d"?elete`' in line and "only in the places" in line
+    assert "found in the missed events" not in line
 
 
 def test_a_repair_that_fails_a_check_is_not_run_and_the_reason_goes_back(tmp_path: Path) -> None:

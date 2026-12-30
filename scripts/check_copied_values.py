@@ -4,7 +4,8 @@
     uv run python scripts/check_copied_values.py --check    # 커밋된 보고서와 같은지 본다
 
 모델 서버 없이 저장된 응답으로 돈다. 채택된 수정마다 두 가지를 견준다.
-- 옮겨 적은 값이 있는가(`repair/copied.py`). 채점용 로그를 쓰지 않는다.
+- 옮겨 적은 값이 있는가(`repair/copied.py`). 채점용 로그를 쓰지 않는다. 그대로 옮긴 것(기준 2판)과,
+  본 자리에만 차이를 허용한 정규식(3판에서 더한 것)을 나눠 센다.
 - 숨겨 둔 채점용 로그를 전부 잡았는가. 이것은 검사가 맞았는지 볼 때만 쓴다.
 
 이미 끝난 실행에 검사를 대 본 것이다. 검사를 켜고 다시 돌리면 보류된 뒤에 모델이 다른 답을 낼 수
@@ -45,7 +46,7 @@ class Watching:
     def solve(self, bench: Bench) -> Solved:
         solved = self._inner.solve(bench)
         if solved.adopted is not None:
-            self.found[bench.target[1]] = bench.added(solved.adopted.rule)
+            self.found[bench.target[1]] = bench.added(solved.adopted.rule, check_options=True)
         return solved
 
 
@@ -90,7 +91,8 @@ def look(job: tuple[str, str]) -> list[dict]:  # type: ignore[type-arg]
                 "round": number,
                 "kind": rnd.kind,
                 "good": bool(hits) and all(hits),
-                "copied": sum(a.copied is True for a in added),
+                "copied": sum(a.copied is True and not a.seen_places_only for a in added),
+                "seen_places_only": sum(a.seen_places_only for a in added),
                 "added": len(added),
                 "not_measured": sum(a.copied is None for a in added),
             }
@@ -102,8 +104,15 @@ def family(run: str) -> str:
     return re.split(r"[.-]", run)[0]
 
 
-def table(rows: list[dict]) -> list[str]:  # type: ignore[type-arg]
-    count = Counter((family(r["run"]), r["good"], r["copied"] > 0) for r in rows)
+def table(rows: list[dict], with_options: bool) -> list[str]:  # type: ignore[type-arg]
+    count = Counter(
+        (
+            family(r["run"]),
+            r["good"],
+            r["copied"] > 0 or (with_options and r["seen_places_only"] > 0),
+        )
+        for r in rows
+    )
     lines = [
         "| 방식 | 채점 로그를 놓친 채택: 검사가 거름 | 채점 로그까지 잡은 채택: 검사가 잘못 막음 |",
         "|---|---|---|",
@@ -133,7 +142,8 @@ def main() -> int:
         ]
     with Pool(os.cpu_count()) as pool:
         rows = [row for found in pool.imap(look, jobs) for row in found]
-    print("\n".join(table(rows)))
+    for title, with_options in (("기준 2판의 검사", False), ("기준 3판의 검사", True)):
+        print("\n".join([title, "", *table(rows, with_options), ""]))
     text = json.dumps(rows, ensure_ascii=False, indent=1) + "\n"
     if args.check:
         same = REPORT.read_text(encoding="utf-8") == text

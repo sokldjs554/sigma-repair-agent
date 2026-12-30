@@ -8,6 +8,10 @@
 공격에서 변하지 않는 것(파일에 기록된 원래 이름, 따옴표가 끼어도 맞는 정규식)을 골랐다면 예전
 공격에도 맞기 때문이다. 채점용 로그와 변형의 종류는 쓰지 않는다.
 
+정규식은 한 번 더 본다(채택 기준 3판). 없어도 되는 부분을 모두 있어야 하는 것으로 바꿔 돌린다.
+그때 놓친 이벤트에만 맞으면, 놓친 이벤트에서 본 차이를 본 자리에만 허용한 것이다. 이것도 옮겨
+적은 값으로 친다. `/d"?e"?lete`가 그렇다.
+
 새로 더한 예외도 본다. 예외는 룰이 잡는 범위를 줄인다. 그 값에 맞는 이벤트가 가진 로그 어디에도
 없으면 무엇을 놓치게 되는지 확인하지 못한 것이므로 "알 수 없음"으로 남긴다.
 """
@@ -19,6 +23,7 @@ from typing import Any
 import yaml
 
 from sigma_repair_agent.repair.condition import split_groups
+from sigma_repair_agent.repair.optional import with_every_option
 from sigma_repair_agent.sigma.runner import RunResult, Status
 from sigma_repair_agent.verdict import ValueCheck
 
@@ -86,10 +91,12 @@ def added_values(
     missed: Set[EventKey],
     earlier: Set[EventKey],
     ordinary: Sequence[Callable[[str], RunResult]] = (),
+    check_options: bool = False,
 ) -> tuple[ValueCheck, ...]:
     """`before`에 없고 `after`에 있는 조건 값과, 그 값이 놓친 이벤트에서 옮겨 적은 것인지.
 
     `ordinary`는 룰을 정상 로그에 돌리는 함수들이다. 새로 더한 예외가 맞는 이벤트를 찾을 때 쓴다.
+    `check_options`를 켜면 본 자리에만 허용한 정규식도 옮겨 적은 값으로 친다.
     """
     old, new = yaml.safe_load(before)["detection"], yaml.safe_load(after)
     (old_found, old_left_out), (found, left_out) = split_groups(old), split_groups(new["detection"])
@@ -106,6 +113,14 @@ def added_values(
         hits = {(m.file_sha256, m.record_id) for m in result.matches}
         return bool(hits & missed) and not hits & earlier
 
+    def looked_at(key: str, value: Any) -> ValueCheck:
+        found = copied(key, value)
+        if check_options and found is False and re.search(r"\|re\b", key):
+            strict = with_every_option(str(value))
+            if strict != value and copied(key, strict):
+                return ValueCheck(key, str(value), True, seen_places_only=True)
+        return ValueCheck(key, str(value), found)
+
     def exercised(key: str, value: Any) -> bool:
         results = (one(alone(key, value)) for one in (run, *ordinary))
         return any(r.status is Status.OK and r.matches for r in results)
@@ -114,9 +129,8 @@ def added_values(
     known = _values(old, old_found)
     for key, value in [e for e in _values(new["detection"], found) if e not in known]:
         # 상한을 넘은 값은 돌려 보지 않았다고 남긴다.
-        added.append(
-            ValueCheck(key, str(value), copied(key, value) if len(added) < MAX_VALUES else None)
-        )
+        room = len(added) < MAX_VALUES
+        added.append(looked_at(key, value) if room else ValueCheck(key, str(value), None))
     known = _values(old, old_left_out)
     for name in left_out:
         for key, value in [e for e in _values(new["detection"], [name]) if e not in known]:

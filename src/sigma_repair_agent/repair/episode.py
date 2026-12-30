@@ -107,11 +107,12 @@ def check_values(
     seen: Sequence[tuple[str, str]],
     records: Sequence[int],
     ordinary: Sequence[Callable[[str], RunResult]] = (),
+    check_options: bool = False,
 ) -> tuple[ValueCheck, ...]:
     """새로 더한 값을 놓친 로그와 예전 공격 로그의, 룰이 잡았어야 할 이벤트에 견준다."""
     missed = {(target[1], record) for record in records}
     earlier = {(sha256, record) for _, sha256 in seen for record in records}
-    return added_values(before, after, run, missed, earlier, ordinary)
+    return added_values(before, after, run, missed, earlier, ordinary, check_options)
 
 
 @dataclass(frozen=True)
@@ -136,7 +137,7 @@ class Bench:
         """실행 전 검사. 걸린 것이 있으면 수정안을 돌리지 않는다."""
         return explain_proposal(proposal, self.case)
 
-    def added(self, rule: str) -> tuple[ValueCheck, ...]:
+    def added(self, rule: str, check_options: bool = False) -> tuple[ValueCheck, ...]:
         """고친 룰이 새로 더한 조건 값과, 놓친 이벤트에서 옮겨 적은 값인지."""
         return check_values(
             self.case.rule,
@@ -146,6 +147,7 @@ class Bench:
             self.seen,
             self.target_records,
             [_on(self.run, store) for store in self.benign.values()],
+            check_options,
         )
 
     def probe(self, text: str) -> RunResult:
@@ -227,11 +229,13 @@ def run_item(
     *,
     max_attempts: int = MAX_ATTEMPTS,
     check_copied: bool = False,
+    check_options: bool = False,
 ) -> ItemRun:
     """문항 하나를 끝까지 진행한다.
 
     `check_copied`를 켜면 수정안이 새로 더한 값의 검사 결과도 판정에 넘긴다. 끄면 이 검사가
     생기기 전의 기준 그대로다. 그때 돌린 실행을 재생할 때 끈다.
+    `check_options`까지 켜면 본 자리에만 허용한 정규식도 옮겨 적은 값으로 친다(기준 3판).
     """
     solver: Solver = fixer if isinstance(fixer, Solver) else LoopSolver(fixer, max_attempts)
     cache: dict[tuple[str, Path], RunResult] = {}
@@ -245,7 +249,7 @@ def run_item(
             cache[key] = run_rule(rule, store, timeout_s=300.0 if store in slow else 60.0)
         return cache[key]
 
-    sizes, basis = {}, [f"check_copied={check_copied}"]
+    sizes, basis = {}, [f"check_copied={check_copied}", f"check_options={check_options}"]
     for name, store in sorted(benign.items()):
         with sqlite3.connect(f"file:{store}?mode=ro", uri=True) as db:
             meta = read_meta(db)
@@ -305,6 +309,7 @@ def run_item(
                 seen,
                 item.targets,
                 [_on(run, store) for store in benign.values()],
+                check_options,
             )
         return Evidence(check, earlier, tuple(checks), added)
 

@@ -31,7 +31,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_copied_values import BENIGN, SIGMA
-from run_method import CACHE, RUNS, make_fixer, plain_rag_answers
+from run_method import CACHE, RUNS, checks, make_fixer, plain_rag_answers
 from stored_runs import counted_reports
 
 from sigma_repair_agent.evalset.model import DEFAULT_FILES, ROOT, load
@@ -125,7 +125,7 @@ def repaired(job: tuple[str, str, str]) -> list[tuple[str, str, str, set[Event]]
     out = CACHE / "benign-cases" / item_id
     workspace = prepare(item, SIGMA, DEFAULT_FILES, out)
     base = (SIGMA / item.rule).read_text(encoding="utf-8")
-    run_item(item, base, keeping, workspace, BENIGN, check_copied=criteria != 1)
+    run_item(item, base, keeping, workspace, BENIGN, **checks(criteria))
     for store in (workspace.visible, workspace.hidden):
         if store is not None:
             store.unlink(missing_ok=True)

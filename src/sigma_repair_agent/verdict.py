@@ -57,6 +57,8 @@ class ValueCheck:
     # 새로 더한 예외의 값인가. 그러면 `key`는 `묶음 이름 / 필드|수식어`이고, 그 값에 맞는 이벤트가
     # 가진 로그 어디에도 없을 때 `copied`가 None이다.
     exclusion: bool = False
+    # `copied`가 True인 까닭이, 놓친 이벤트에서 본 차이를 본 자리에만 허용한 정규식이기 때문인가.
+    seen_places_only: bool = False
 
 
 @dataclass(frozen=True)

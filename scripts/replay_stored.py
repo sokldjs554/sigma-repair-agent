@@ -1,12 +1,14 @@
 """저장된 모델 응답으로 연습용 실행을 전부 다시 돌려, 커밋된 결과와 같은지 확인한다.
 
     uv run python scripts/replay_stored.py
+    uv run python scripts/replay_stored.py --part 1/2   # 앞의 절반만
 
 모델 서버 없이 돈다. `reports/runs/`에 있는 보고서마다 같은 조건으로 `run_method.py`를
 `--check`로 부른다. 저장된 응답이 없는 요청이 나오거나 결과가 다르면 실패한다. 실행끼리는
 서로 기대는 것이 없어서 CPU 수만큼 나란히 돌린다.
 """
 
+import argparse
 import json
 import os
 import subprocess
@@ -20,7 +22,10 @@ CACHE = ROOT / "data" / "cache"
 
 
 def main() -> int:
-    reports = sorted(RUNS.glob("*.dev.json"))
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--part", default="1/1", help="나눠 돌릴 때 몇 번째 묶음인지. 예: 2/3")
+    part, parts = map(int, parser.parse_args().part.split("/"))
+    reports = sorted(RUNS.glob("*.dev.json"))[part - 1 :: parts]
     commands: list[tuple[str, list[str]]] = []
     for path in reports:
         report = json.loads(path.read_text(encoding="utf-8"))

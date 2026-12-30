@@ -53,6 +53,7 @@ def method_label(method: str) -> str:
     raise KeyError(method)
 
 
+CRITERIA_LABELS = {1: "", 2: ", 외운 값 보류", 3: ", 외운 값 보류 3판"}
 STEPS = {"exact": "놓친 이벤트를 그대로 더함", **{k: f"{v} 규칙" for k, v in LABELS.items()}}
 
 
@@ -67,8 +68,7 @@ def _load(split: str) -> dict[tuple[str, tuple[str, ...]], dict]:
             if version != CURRENT_PROMPT:
                 label += f", 지시문 {version}판"
             label += f" ({report['model']['name']})"
-        if report.get("criteria", 1) != 1:
-            label += ", 외운 값 보류"
+        label += CRITERIA_LABELS[report.get("criteria", 1)]
         runs[(label, tuple(report["withheld"]))] = report
     return runs
 

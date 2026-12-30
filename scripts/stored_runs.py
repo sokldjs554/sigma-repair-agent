@@ -1,6 +1,7 @@
 """저장된 실행 보고서 가운데 집계에 넣을 것을 고른다."""
 
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from sigma_repair_agent.evalset.model import ROOT
@@ -12,7 +13,12 @@ RUNS = ROOT / "reports" / "runs"
 ONE_CHANGED = re.compile(r"_(nohistory|nosearch|n\d+)(_|$)")
 
 
-def counted_reports() -> list[Path]:
-    """집계에 넣는 연습용 보고서들."""
-    paths = sorted(RUNS.glob("*.dev.json"))
+def _criteria(path: Path) -> int:
+    found = re.match(r"[a-z0-9_]+-c(\d+)[-.]", path.name)
+    return int(found[1]) if found else 1
+
+
+def counted_reports(criteria: Sequence[int] = (1, 2)) -> list[Path]:
+    """집계에 넣는 연습용 보고서들. 기준만 다른 3판의 실행은 따로 고를 때만 넣는다."""
+    paths = [p for p in sorted(RUNS.glob("*.dev.json")) if _criteria(p) in criteria]
     return [p for p in paths if not ONE_CHANGED.search(re.split(r"[-.]", p.name, maxsplit=1)[0])]

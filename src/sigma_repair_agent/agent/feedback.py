@@ -118,11 +118,19 @@ def value_lines(values: Sequence[ValueCheck]) -> list[str]:
     무엇으로 바꾸라는 말은 하지 않는다. 수정안 자신이 쓴 값만 나오므로 새로 알려 주는 값도 없다.
     """
     lines = []
-    copied = [v for v in values if v.copied]
+    copied = [v for v in values if v.copied and not v.seen_places_only]
     if copied:
         lines.append(
             f"- Values you added: {_listed(copied)}: found in the missed events but in none of "
             "the earlier events. A repair is adopted only when it adds no such value."
+        )
+    seen = [v for v in values if v.copied and v.seen_places_only]
+    if seen:
+        lines.append(
+            f"- Values you added: {_listed(seen)}: with every optional part present, this matches "
+            "the missed events and none of the earlier events. It allows the difference only in "
+            "the places where the missed events have it. A repair is adopted only when it adds "
+            "no such value."
         )
     unknown = [v for v in values if v.copied is None and not v.exclusion]
     if unknown:
