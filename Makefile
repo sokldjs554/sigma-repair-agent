@@ -65,4 +65,5 @@ runs: benign-stores evalset recordings
 	uv run python scripts/build_benign_cases.py --check
 	uv run python scripts/check_cited_fields.py --check
 	uv run python scripts/check_holds.py --check
+	uv run python scripts/check_broadened.py --check
 	uv run python scripts/render_runs.py --check
