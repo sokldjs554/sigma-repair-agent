@@ -188,7 +188,8 @@ def retries(split: str, changed: dict[tuple[str, str, tuple[str, ...]], dict]) -
         if not all((model, n, k) in changed for row in names.values() for n in row for k in kinds):
             continue
         lines += [
-            f"**{SPLITS[split]}, 다시 묻는 횟수를 바꿨을 때 ({model}, 조건 {len(kinds)}개의 합)**",
+            f"**{SPLITS[split]}, 다시 묻는 횟수를 바꿨을 때 ({model}, 기준 2판, "
+            f"조건 {len(kinds)}개의 합)**",
             "",
             "| 다시 묻기 | 결과를 알려 줌: 채점 로그까지 잡음 | 채택, 채점 로그는 놓침"
             " | 받은 수정안 | 알려 주지 않음: 채점 로그까지 잡음"
@@ -228,7 +229,7 @@ def switched_off(split: str, changed: dict[tuple[str, str, tuple[str, ...]], dic
     if not lines:
         return []
     return [
-        f"**{SPLITS[split]}, 에이전트에서 한 가지를 껐을 때**",
+        f"**{SPLITS[split]}, 에이전트에서 한 가지를 껐을 때 (기준 2판)**",
         "",
         "| 끈 것 | 조건 | 켬: 채점 로그까지 잡음 | 채택, 채점 로그는 놓침 | 받은 수정안"
         " | 끔: 채점 로그까지 잡음 | 채택, 채점 로그는 놓침 | 받은 수정안 |",
@@ -373,7 +374,7 @@ def render() -> str:
             continue
         # 한 가지만 바꾼 실행은 전체 표에 넣지 않고 원인 분리 표에만 넣는다.
         runs = {k: r for k, r in every.items() if not ONE_CHANGED.search(r["method"])}
-        # 원인 분리는 지금 기준(2판)과 지금 지시문으로 돌린 실행으로만 한다.
+        # 원인 분리는 네 가지 횟수를 모두 돌린 기준 2판과 지금 지시문으로 돌린 실행으로만 한다.
         now = {
             (r["model"]["name"], r["method"], tuple(r["withheld"])): r
             for r in every.values()
