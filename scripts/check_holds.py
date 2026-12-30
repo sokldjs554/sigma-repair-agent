@@ -48,6 +48,7 @@ def causes(evidence: Evidence) -> list[str]:
         "unknown_value": any(v.copied is None for v in evidence.added_values),
         "more_benign_hits": any(b.hits > (b.hits_before or 0) for b in measured),
         "no_benign_measured": not measured,
+        "lost_condition": bool(evidence.lost_words),
     }
     return [name for name, true in found.items() if true]
 

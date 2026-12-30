@@ -53,7 +53,7 @@ def method_label(method: str) -> str:
     raise KeyError(method)
 
 
-CRITERIA_LABELS = {1: "", 2: ", 외운 값 보류", 3: ", 외운 값 보류 3판"}
+CRITERIA_LABELS = {1: "", 2: ", 외운 값 보류", 3: ", 외운 값 보류 3판", 4: ", 기준 4판"}
 STEPS = {"exact": "놓친 이벤트를 그대로 더함", **{k: f"{v} 규칙" for k, v in LABELS.items()}}
 
 
@@ -86,6 +86,8 @@ def _ending(rnd: dict) -> str:
         return "답이 정해진 형식이 아님" if wrong_shape else "실행 전 검사에서 걸림"
     if last["verdict"] == "reject":
         return "기각"
+    if any("더는 가리지 않는다" in reason for reason in last.get("reasons", [])):
+        return "보류 (조건을 잃음)"
     copied = any("옮겨 적은 값" in reason for reason in last.get("reasons", []))
     return "보류 (외운 값)" if copied else "보류 (오탐이 늘어남)"
 
@@ -95,6 +97,7 @@ ENDINGS = (
     "채택, 채점 로그는 놓침",
     "보류 (오탐이 늘어남)",
     "보류 (외운 값)",
+    "보류 (조건을 잃음)",
     "기각",
     "실행 전 검사에서 걸림",
     "답이 정해진 형식이 아님",

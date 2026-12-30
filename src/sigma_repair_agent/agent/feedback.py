@@ -100,7 +100,19 @@ def outcome_lines(
     for b in evidence.benign:
         if b.status is not Status.OK:
             lines.append(f"- Ordinary activity: log set {b.name} could not be evaluated.")
-    return lines + value_lines(evidence.added_values)
+    return lines + value_lines(evidence.added_values) + lost_lines(evidence.lost_words)
+
+
+def lost_lines(words: Sequence[str]) -> list[str]:
+    """원래 찾던 조건을 잃어서 보류됐으면 어느 말인지 알린다."""
+    if not words:
+        return []
+    listed = ", ".join(f"`{word[:VALUE_CHARS]}`" for word in words[:SHOWN_VALUES])
+    return [
+        f"- Conditions lost: the original rule needs {listed} in CommandLine. Your detection still "
+        "matches the original event after the letters of that text are replaced with meaningless "
+        "ones, so it no longer looks for it. A repair is adopted only when it still does."
+    ]
 
 
 def _listed(values: Sequence[ValueCheck]) -> str:

@@ -14,6 +14,7 @@
 """
 
 import sqlite3
+import tempfile
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -25,6 +26,8 @@ from sigma_repair_agent.logs.readers import ReadReport, read_log
 from sigma_repair_agent.logs.starts import count_starts
 from sigma_repair_agent.logs.store import build_store, read_meta
 from sigma_repair_agent.repair.copied import added_values, looked_for_fields
+from sigma_repair_agent.repair.judge import judge
+from sigma_repair_agent.repair.neighbours import Neighbour, lost_words, neighbours_of
 from sigma_repair_agent.repair.proposal import (
     Attempt,
     Case,
@@ -43,7 +46,6 @@ from sigma_repair_agent.verdict import (
     Evidence,
     ValueCheck,
     Verdict,
-    decide,
 )
 
 MAX_ATTEMPTS = 8  # 한 회차에서 실행해 볼 수정안의 상한
@@ -187,7 +189,7 @@ class LoopSolver:
             if problems:
                 attempts.append(Attempt(proposal, tuple(problems), None))
                 continue
-            decision = decide(bench.measure(proposal.rule))
+            decision = judge(bench.measure(proposal.rule))
             attempts.append(Attempt(proposal, (), decision))
             if decision.verdict is Verdict.ADOPT:
                 return Solved(tuple(attempts), proposal)
@@ -230,12 +232,14 @@ def run_item(
     max_attempts: int = MAX_ATTEMPTS,
     check_copied: bool = False,
     check_options: bool = False,
+    check_conditions: bool = False,
 ) -> ItemRun:
     """문항 하나를 끝까지 진행한다.
 
     `check_copied`를 켜면 수정안이 새로 더한 값의 검사 결과도 판정에 넘긴다. 끄면 이 검사가
     생기기 전의 기준 그대로다. 그때 돌린 실행을 재생할 때 끈다.
     `check_options`까지 켜면 본 자리에만 허용한 정규식도 옮겨 적은 값으로 친다(기준 3판).
+    `check_conditions`를 켜면 원래 찾던 조건을 잃었는지도 본다(기준 4판).
     """
     solver: Solver = fixer if isinstance(fixer, Solver) else LoopSolver(fixer, max_attempts)
     cache: dict[tuple[str, Path], RunResult] = {}
@@ -250,11 +254,18 @@ def run_item(
         return cache[key]
 
     sizes, basis = {}, [f"check_copied={check_copied}", f"check_options={check_options}"]
+    basis.append(f"check_conditions={check_conditions}")
     for name, store in sorted(benign.items()):
         with sqlite3.connect(f"file:{store}?mode=ro", uri=True) as db:
             meta = read_meta(db)
         sizes[name] = int(meta["events"])
         basis.append(f"{name}={meta['logset_sha256']}")
+
+    near: list[Neighbour] = []
+    if check_conditions:
+        # 문항마다 한 번 만들어 문항이 끝날 때까지 쓴다.
+        scratch = tempfile.TemporaryDirectory(prefix="neighbours-")
+        near = neighbours_of(base_rule, workspace.logs[item.sample_sha256], Path(scratch.name))
 
     starts: dict[tuple[str, Path], int] = {}
 
@@ -311,7 +322,8 @@ def run_item(
                 [_on(run, store) for store in benign.values()],
                 check_options,
             )
-        return Evidence(check, earlier, tuple(checks), added)
+        lost = lost_words(candidate, near, run)
+        return Evidence(check, earlier, tuple(checks), added, lost)
 
     shown = visible_fields(base_rule)
     rule = base_rule

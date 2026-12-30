@@ -9,8 +9,8 @@
 - 질문: 모델에 한 번 묻는다. 모델은 수정안을 쓰거나, 조회 도구를 불러 달라고 한다.
 - 조회: 모델이 고른 읽기 전용 도구를 부른다. 모델이 고를 수 있는 것은 이것뿐이다.
 - 검사: 답을 수정안으로 읽고 실행 전 검사를 한다. 걸리면 실행하지 않는다.
-- 실행: 수정안을 놓친 로그, 예전 공격 로그, 정상 로그에 돌리고 `decide`(U1)로 판정한다. 이 단계는
-  모델의 선택과 무관하게 항상 이 순서로 돈다. 검증을 건너뛰는 길은 그래프에 없다.
+- 실행: 수정안을 놓친 로그, 예전 공격 로그, 정상 로그에 돌리고 `judge`(U1의 `decide`)로 판정한다.
+  이 단계는 모델의 선택과 무관하게 항상 이 순서로 돈다. 검증을 건너뛰는 길은 그래프에 없다.
 - 분기: `route`(U4)가 채택·재시도·보류를 정한다.
 
 상태에는 글과 숫자만 둔다. 그래야 어디서 끊겨도 저장해 둔 상태에서 그대로 이어 갈 수 있다.
@@ -35,6 +35,7 @@ from sigma_repair_agent.knowledge.store import Knowledge
 from sigma_repair_agent.llm.client import ChatClient, Message, Request, ToolCall
 from sigma_repair_agent.llm.models import ModelProfile
 from sigma_repair_agent.repair.episode import Bench
+from sigma_repair_agent.repair.judge import judge
 from sigma_repair_agent.repair.prompt import (
     CURRENT_PROMPT,
     PROMPT_CHARS,
@@ -52,7 +53,7 @@ from sigma_repair_agent.repair.proposal import (
 )
 from sigma_repair_agent.tools.base import Scope, ToolError, spec
 from sigma_repair_agent.tools.registry import TOOLS, call_tool
-from sigma_repair_agent.verdict import Decision, Verdict, decide
+from sigma_repair_agent.verdict import Decision, Verdict
 
 MAX_LOOKUPS = 6  # 한 회차에서 모델이 부를 수 있는 조회의 수
 # 모델의 답 하나에서 읽는 조회 요청의 수. 한 회차의 한도(MAX_LOOKUPS)를 넘은 것은 실행하지 않고
@@ -350,7 +351,7 @@ def build_graph(deps: Deps) -> StateGraph[RoundState]:
         attempt = dict(state["attempts"][-1])
         rule = attempt["rule"]
         evidence = bench.measure(rule)
-        decision = decide(evidence)
+        decision = judge(evidence)
         result = bench.run(rule, bench.visible)
         attempt["verdict"] = decision.verdict.value
         attempt["reasons"] = list(decision.reasons)

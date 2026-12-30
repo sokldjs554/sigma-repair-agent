@@ -16,9 +16,10 @@
 않는다), `agent_nosearch`(찾아온 자료를 주지 않는다), `agent_n2`(수정안을 두 번까지 받는다).
 
 `--criteria`는 채택 기준의 판이다. 2판은 놓친 이벤트에서 옮겨 적은 값이 있는 수정을 보류한다.
-3판(지금)은 거기에 더해, 놓친 이벤트에서 본 자리에만 차이를 허용한 정규식도 보류한다.
+3판은 거기에 더해, 놓친 이벤트에서 본 자리에만 차이를 허용한 정규식도 보류한다.
+4판(지금)은 원래 룰이 찾던 말을 더는 가리지 않는 수정도 보류한다.
 1판은 그 검사가 생기기 전의 기준이고, 그때 돌린 실행을 재생할 때만 쓴다. 2판으로 돌린 실행은
-이름에 `-c2`, 3판은 `-c3`이 붙는다.
+이름에 `-c2`가 붙고, 3판과 4판도 같은 식이다.
 
 `--withhold`에 적은 변형 종류는 그 방식에 알려 주지 않는다(그 종류의 지식을 뺀다).
 
@@ -77,7 +78,7 @@ BENIGN_REPORT = ROOT / "reports" / "baseline-benign.json"
 CACHE = ROOT / "data" / "cache"
 
 
-CRITERIA = 3  # 채택 기준의 지금 판
+CRITERIA = 4  # 채택 기준의 지금 판
 
 _knowledge: dict[tuple[str, str], Knowledge] = {}
 
@@ -105,7 +106,11 @@ def plain_rag_answers(llm: dict, split: str, criteria: int = 1) -> Path:
 
 def checks(criteria: int) -> dict[str, bool]:
     """그 판의 기준에서 켜는 검사."""
-    return {"check_copied": criteria >= 2, "check_options": criteria >= 3}
+    return {
+        "check_copied": criteria >= 2,
+        "check_options": criteria >= 3,
+        "check_conditions": criteria >= 4,
+    }
 
 
 def earlier_answers(method: str, llm: dict, split: str, criteria: int = 2) -> list[str]:
@@ -256,7 +261,7 @@ def main() -> int:
         "--criteria",
         type=int,
         default=CRITERIA,
-        choices=(1, 2, 3),
+        choices=(1, 2, 3, 4),
         help="채택 기준의 판. 위 설명을 본다",
     )
     parser.add_argument(

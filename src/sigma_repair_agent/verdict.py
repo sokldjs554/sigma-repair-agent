@@ -70,6 +70,9 @@ class Evidence:
     benign: tuple[BenignCheck, ...] = ()
     # 수정안이 새로 더한 값들. 이 검사를 켜지 않은 실행에서는 비어 있다.
     added_values: tuple[ValueCheck, ...] = ()
+    # 원래 룰이 명령줄에서 찾던 말 가운데 수정안이 더는 가리지 않는 것. `decide`는 보지 않고
+    # `repair/judge.py`가 본다.
+    lost_words: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

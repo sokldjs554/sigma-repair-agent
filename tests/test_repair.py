@@ -8,6 +8,7 @@ import yaml
 from sigma_repair_agent.data.manifest import sha256_of
 from sigma_repair_agent.evalset.model import Instance, Item, Round, instance_file
 from sigma_repair_agent.repair.episode import prepare, run_item
+from sigma_repair_agent.repair.judge import judge
 from sigma_repair_agent.repair.proposal import (
     Attempt,
     Case,
@@ -19,7 +20,7 @@ from sigma_repair_agent.repair.proposal import (
 )
 from sigma_repair_agent.repair.rule_based import RECIPES, RuleBasedFixer, build
 from sigma_repair_agent.sigma.runner import Status, run_rule
-from sigma_repair_agent.verdict import Verdict, decide
+from sigma_repair_agent.verdict import Verdict
 from tests.logs_helper import make_store, process, rule
 
 NET = "C:\\Windows\\System32\\net.exe"
@@ -357,9 +358,9 @@ def test_the_value_check_reaches_the_verdict_only_when_it_is_on(
 
     def watch(evidence):  # type: ignore[no-untyped-def]
         given.append(evidence.added_values)
-        return decide(evidence)
+        return judge(evidence)
 
-    monkeypatch.setattr("sigma_repair_agent.repair.episode.decide", watch)
+    monkeypatch.setattr("sigma_repair_agent.repair.episode.judge", watch)
     run_item(item, RULE, RuleBasedFixer(), workspace, benign)
     assert given and not any(given)
     given.clear()

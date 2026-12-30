@@ -1,13 +1,13 @@
 """이웃 기록이 조건을 잃은 룰을 가려내는지."""
 
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import pytest
 
-from check_broadened import blank, neighbours
-
-from sigma_repair_agent.sigma.runner import run_rule
+from sigma_repair_agent.repair.judge import judge
+from sigma_repair_agent.repair.neighbours import blank, lost_words, neighbours
+from sigma_repair_agent.sigma.runner import Status, run_rule
+from sigma_repair_agent.verdict import AttackCheck, BenignCheck, Evidence, Verdict, decide
 from tests.logs_helper import make_store, process, rule
 
 BASE = rule(
@@ -35,3 +35,27 @@ def test_a_repair_that_lost_a_condition_matches_its_neighbour(tmp_path: Path) ->
     assert not run_rule(kept, tests["/delete"]).matches
     assert run_rule(lost, tests["/delete"]).matches
     assert not run_rule(lost, tests["use"]).matches
+    near = list(tests.items())
+    assert lost_words(kept, near, run_rule) == ()
+    assert lost_words(lost, near, run_rule) == ("/delete",)
+
+
+@pytest.mark.parametrize(
+    ("hits", "benign_hits", "expected"),
+    [(1, 0, Verdict.HOLD), (1, 2, Verdict.HOLD), (0, 0, Verdict.REJECT), (1, 99, Verdict.REJECT)],
+)
+def test_a_lost_condition_holds_but_never_softens_a_rejection(
+    hits: int, benign_hits: int, expected: Verdict
+) -> None:
+    benign = (
+        BenignCheck("a", Status.OK, benign_hits, 100, hits_before=0),
+        BenignCheck("b", Status.UNVERIFIABLE, 0, 100),
+    )
+    target = AttackCheck("놓친 공격", Status.OK, hits)
+    lost = judge(Evidence(target, (), benign, (), ("/delete",)))
+    assert lost.verdict is expected
+    assert any("CommandLine: /delete" in reason for reason in lost.reasons)
+    # 잃은 것이 없으면 `decide` 그대로다. 측정 범위는 언제나 맨 앞에 남는다.
+    plain = Evidence(target, (), benign)
+    assert judge(plain) == decide(plain)
+    assert lost.reasons[0] == decide(plain).reasons[0]

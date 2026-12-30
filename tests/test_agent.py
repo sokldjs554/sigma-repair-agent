@@ -103,13 +103,15 @@ def run(  # type: ignore[no-untyped-def]
     options: Options | None = None,
     rounds: int = 1,
     check_copied: bool = False,
+    check_conditions: bool = False,
     **kwargs,
 ) -> ItemRun:
     item, sigma, files, benign = scenario(tmp_path)
     item = dataclasses.replace(item, rounds=item.rounds[:rounds])
     workspace = prepare(item, sigma, files, tmp_path / "work")
     solver = AgentSolver(model, PROFILE, knowledge(), options=options, route=route, **kwargs)
-    return run_item(item, RULE, solver, workspace, benign, check_copied=check_copied)
+    checks = {"check_copied": check_copied, "check_conditions": check_conditions}
+    return run_item(item, RULE, solver, workspace, benign, **checks)
 
 
 # --- 그래프의 길 ------------------------------------------------------------------------------
@@ -751,3 +753,24 @@ def test_without_search_no_reference_material_reaches_the_model(tmp_path: Path) 
     without = asked("without", Options(search=False))
     assert "## Reference material" not in without
     assert not any(text in without for text in texts)
+
+
+DROPS_ADD = answer(IMG + cli("user") + HELP + COND)
+
+
+def test_a_repair_that_lost_a_condition_is_held_and_the_model_is_told_which(
+    tmp_path: Path,
+) -> None:
+    model = Fake(DROPS_ADD, FIXED)
+    result = run(tmp_path, model, scripted("retry", "adopt"), check_conditions=True)
+    first, second = result.rounds[0].attempts
+    assert first.decision is not None and first.decision.verdict.value == "hold"
+    assert "CommandLine: /add" in first.decision.reasons[0]
+    assert second.decision is not None and second.decision.verdict.value == "adopt"
+    told = model.requests[1].messages[-1].content
+    assert "Conditions lost: the original rule needs `/add` in CommandLine" in told
+
+
+def test_without_the_check_a_lost_condition_goes_unnoticed(tmp_path: Path) -> None:
+    result = run(tmp_path, Fake(DROPS_ADD), scripted("adopt"))
+    assert result.rounds[0].outcome.adopted

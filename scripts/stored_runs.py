@@ -19,6 +19,6 @@ def _criteria(path: Path) -> int:
 
 
 def counted_reports(criteria: Sequence[int] = (1, 2)) -> list[Path]:
-    """집계에 넣는 연습용 보고서들. 기준만 다른 3판의 실행은 따로 고를 때만 넣는다."""
+    """집계에 넣는 연습용 보고서들. 기준만 다른 3판과 4판의 실행은 따로 고를 때만 넣는다."""
     paths = [p for p in sorted(RUNS.glob("*.dev.json")) if _criteria(p) in criteria]
     return [p for p in paths if not ONE_CHANGED.search(re.split(r"[-.]", p.name, maxsplit=1)[0])]

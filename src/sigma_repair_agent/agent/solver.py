@@ -22,13 +22,16 @@ from sigma_repair_agent.agent.routing import Route, Routing, route
 from sigma_repair_agent.knowledge.store import Knowledge
 from sigma_repair_agent.llm.client import ChatClient
 from sigma_repair_agent.llm.models import ModelProfile
+from sigma_repair_agent.repair import judge
 from sigma_repair_agent.repair.episode import Bench, Solved
 from sigma_repair_agent.repair.plain_rag import method_name
 from sigma_repair_agent.repair.proposal import Attempt, visible_fields
 from sigma_repair_agent.tools.base import LogSet, Scope
 
 # 판정 기준을 적은 파일의 해시. 기준을 고치면 예전 기준으로 끝난 회차를 이어 쓰지 않는다.
-CRITERIA = hashlib.sha256(Path(verdict.__file__).read_bytes()).hexdigest()
+CRITERIA = hashlib.sha256(
+    Path(verdict.__file__).read_bytes() + Path(judge.__file__).read_bytes()
+).hexdigest()
 ATTACK_LOGS = "attack"  # 조회 도구에서 공격 로그 묶음을 부르는 이름
 
 

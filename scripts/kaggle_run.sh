@@ -84,8 +84,8 @@ cp -n "$STATE"/reports/runs/*.json reports/runs/ 2>/dev/null || true
 cp -n "$STATE"/not-for-evaluation/* "$OTHER"/ 2>/dev/null || true
 
 # 방식, 모델, 숨긴 종류 → 실행 이름. run_method.py가 붙이는 이름과 같아야 한다.
-# -c3은 채택 기준의 지금 판이다.
-run_name() { if [ "$3" = "-" ]; then echo "$1-c3.$2"; else echo "$1-c3.$2-$3"; fi; }
+# -c4는 채택 기준의 지금 판이다.
+run_name() { if [ "$3" = "-" ]; then echo "$1-c4.$2"; else echo "$1-c4.$2-$3"; fi; }
 
 finished() {  # 그 조건의 응답 파일과 결과 파일이 이미 있는가
   local name=$1
