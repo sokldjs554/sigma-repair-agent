@@ -96,6 +96,7 @@
 | 5 | 채택 기준 3판: 본 자리에만 차이를 허용한 정규식도 보류(`repair/optional.py`) | 구현은 Claude, 외운 값으로 보고 보류하는 것은 사용자가 결정 | `decide`는 바꾸지 않았다 |
 | 5 | 너무 넓어진 룰을 이웃 기록으로 찾는 측정(`scripts/check_broadened.py`) | 구현은 Claude | 3판까지의 실행을 채점하는 데 쓴다 |
 | 5 | 채택 기준 4판: 원래 찾던 조건을 잃은 수정도 보류(`repair/neighbours.py`, `repair/judge.py`) | 구현은 Claude, 보류하는 것은 사용자가 결정 | `decide`는 바꾸지 않고 그 판정에 더한다 |
+| 5 | 시험용 계획(`docs/final-plan.md`), 짝지은 비교(`scripts/compare_methods.py`), 사전 점검, 시험용 노트북 | 구현은 Claude, 방식과 조건의 묶음은 Claude가 제안하고 사용자가 합의 | 시험용을 열기 전에 커밋 |
 
 ## 사용자 과제
 

@@ -18,12 +18,31 @@
 #   STATE       이어서 하는 데 쓰는 것을 둘 폴더   (기본: $OUT/sigma-repair-state)
 #   ALLOW_CPU   1이면 GPU가 없어도 돈다(동작 확인용)
 #   FIRST       앞의 N문항만 돈다(동작 확인용 모델에서만 된다)
+#   FINAL       시험용을 돌린다. 1, 2, 3 가운데 몇 번째 묶음인지 준다(docs/final-plan.md).
+#               방식, 모델, 조건은 묶음마다 정해져 있어 바꿀 수 없다
+#   HOURS       이 시간이 지나면 새로 묻지 않고 그때까지의 것을 묶고 끝낸다 (기본: 10)
+#               무료 노트북은 세션 시간에 한도가 있고, 끊기면 결과가 남지 않을 수 있다
 set -euo pipefail
 
 METHODS=${METHODS:-"plain_rag"}
 MODELS=${MODELS:-"qwen3-14b phi-4"}
 CONDITIONS=${CONDITIONS:-"- rename relocate option_char quote_insert"}
-SPLIT=dev   # 시험용은 여기서 돌리지 않는다
+FINAL=${FINAL:-}
+SPLIT=dev
+final=()
+ZIP_NAME=sigma-repair-kaggle-output.zip
+if [ -n "$FINAL" ]; then
+  MODELS=qwen3-14b METHODS="plain_rag agent"
+  case "$FINAL" in
+    1) CONDITIONS="-"; METHODS="$METHODS retry_blind" ;;
+    2) CONDITIONS="rename relocate" ;;
+    3) CONDITIONS="option_char quote_insert" ;;
+    *) echo "FINAL은 1, 2, 3 가운데 하나다"; exit 1 ;;
+  esac
+  SPLIT=eval final=(--final) ZIP_NAME=sigma-repair-final-$FINAL.zip
+fi
+HOURS=${HOURS:-10}
+DEADLINE=$((SECONDS + HOURS * 3600))
 OUT=${OUT:-$([ -d /kaggle/working ] && echo /kaggle/working || pwd)}
 ALLOW_CPU=${ALLOW_CPU:-0}
 PORT=${PORT:-11434}
@@ -74,7 +93,15 @@ echo
 # 이어서 한다. 결과를 바꿀 수 있는 코드(패키지와 실행 스크립트)가 바뀌면 예전 것을 섞어 쓰지
 # 않도록 그 코드의 지문별로 따로 둔다. 문서나 노트북만 바뀐 커밋에서는 그대로 이어서 한다.
 # 거기에는 글로 된 파일만 둔다(실행 중에 쓰는 SQLite 파일은 저장소 폴더에 둔다).
-CODE=$(git rev-parse HEAD:src HEAD:scripts/run_method.py 2>/dev/null | sha256sum | cut -c1-12)
+CODE_FILES="src scripts/run_method.py scripts/install_ollama.py uv.lock data/evalset/evalset.sha256"
+CODE=$(git ls-files -s $CODE_FILES | sha256sum | cut -c1-12)
+if [ "$SPLIT" = eval ]; then
+  # 시험용은 미리 굳혀 둔 코드로만 돌린다.
+  if [ "$CODE" != "$(cat data/final-code.txt)" ] || ! git diff --quiet HEAD -- $CODE_FILES; then
+    echo "시험용에 쓰기로 굳힌 코드와 다르다: 지금 $CODE, 굳힌 것 $(cat data/final-code.txt)"
+    exit 1
+  fi
+fi
 STATE=${STATE:-$OUT/sigma-repair-state}/$CODE
 OTHER=$CACHE/runs/not-for-evaluation   # 동작 확인용 모델의 결과가 가는 곳
 mkdir -p "$STATE/work" "$STATE/reports/llm" "$STATE/reports/runs" "$STATE/not-for-evaluation" \
@@ -82,6 +109,8 @@ mkdir -p "$STATE/work" "$STATE/reports/llm" "$STATE/reports/runs" "$STATE/not-fo
 cp -n "$STATE"/reports/llm/*.jsonl reports/llm/ 2>/dev/null || true
 cp -n "$STATE"/reports/runs/*.json reports/runs/ 2>/dev/null || true
 cp -n "$STATE"/not-for-evaluation/* "$OTHER"/ 2>/dev/null || true
+# 앞선 세션이 시간 안에 못 끝낸 조건은 그때까지 받은 답을 저장소에 올려 두고 이어서 한다.
+if [ -d "reports/partial/$CODE" ]; then cp -rn "reports/partial/$CODE"/. "$STATE/work/"; fi
 
 # 방식, 모델, 숨긴 종류 → 실행 이름. run_method.py가 붙이는 이름과 같아야 한다.
 # -c4는 채택 기준의 지금 판이다.
@@ -117,7 +146,13 @@ pack() {  # 지금까지의 결과를 zip으로 묶는다. 조건 하나가 끝�
     echo "--- gpu"
     nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv 2>/dev/null || echo "no nvidia-smi"
   } > "reports/kaggle/run-info.$RUN_ID.txt"
-  python3 - "$OUT/sigma-repair-kaggle-output.zip" <<'PY'
+  # 끝내지 못한 조건이 받은 답도 넣는다. 버리지 않고 다음에 이어서 쓴다.
+  rm -rf reports/partial/now && mkdir -p reports/partial/now
+  for report in "$STATE"/work/*."$SPLIT"; do
+    [ -d "$report" ] && ! [ -f "reports/runs/$(basename "$report").json" ] || continue
+    cp -r "$report" reports/partial/now/
+  done
+  python3 - "$ZIP" "$CODE" <<'PY'
 import os, sys, zipfile
 from pathlib import Path
 partial = sys.argv[1] + ".part"
@@ -126,6 +161,9 @@ with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as out:
         for path in sorted(Path(folder).glob("*")):
             if path.is_file():
                 out.write(path, str(path))
+    now = Path("reports/partial/now")
+    for path in sorted(now.rglob("*.jsonl")):
+        out.write(path, f"reports/partial/{sys.argv[2]}/{path.relative_to(now)}")
 os.replace(partial, sys.argv[1])
 PY
 }
@@ -134,13 +172,14 @@ step "4/5 실행"
 mkdir -p "$OUT"
 # 결과를 바꿀 수 있는 코드가 달라진 뒤에 다시 돌리면, 앞서 만든 zip을 덮어쓰지 않고 이름을 바꿔
 # 둔다. 그 안의 결과는 예전 코드로 받은 것이라 새 zip에는 들어가지 않는다.
-ZIP=$OUT/sigma-repair-kaggle-output.zip
+ZIP=$OUT/$ZIP_NAME
 if [ -f "$ZIP" ] && [ "$(cat "$ZIP.code" 2>/dev/null)" != "$CODE" ]; then
-  mv "$ZIP" "$OUT/sigma-repair-kaggle-output.before-$CODE.zip"
-  echo "앞서 만든 결과 파일을 남겨 두었다: $OUT/sigma-repair-kaggle-output.before-$CODE.zip"
+  mv "$ZIP" "${ZIP%.zip}.before-$CODE.zip"
+  echo "앞서 만든 결과 파일을 남겨 두었다: ${ZIP%.zip}.before-$CODE.zip"
 fi
 echo "$CODE" > "$ZIP.code"
 DONE=""
+late=0   # 1이면 시간이 다 돼서 멈췄다
 for model in $MODELS; do
   todo=""   # 아직 돌리지 않은 "방식:숨긴 종류"들
   for method in $METHODS; do
@@ -171,21 +210,31 @@ for model in $MODELS; do
     withhold=(); [ "$kind" = "-" ] || withhold=(--withhold "$kind")
     name=$(run_name "$method" "$model" "$kind")
     echo "--- $method, $model, 숨긴 종류: $kind"
-    uv run python scripts/run_method.py --method "$method" --model "$model" \
+    left=$((DEADLINE - SECONDS)); code=0
+    [ "$left" -gt 0 ] || { late=1; break; }
+    timeout -k 60 "$left" uv run python scripts/run_method.py "${final[@]}" --method "$method" --model "$model" \
       --llm-url "http://$OLLAMA_HOST/v1" --split "$SPLIT" --jobs 1 --benign $STORES \
-      --work-dir "$STATE/work" "${withhold[@]}" ${FIRST:+--first "$FIRST"}
+      --work-dir "$STATE/work" "${withhold[@]}" ${FIRST:+--first "$FIRST"} || code=$?
+    if [ "$code" = 124 ] || [ "$code" = 137 ]; then late=1; break; fi
+    if [ "$code" != 0 ]; then
+      pack $DONE   # 오류로 멈춰도 그때까지 받은 답은 버리지 않는다
+      echo "오류로 멈췄다(코드 $code). 받은 답은 여기에 있다: $ZIP"
+      exit "$code"
+    fi
     cp "reports/llm/$name.$SPLIT.jsonl" "$STATE/reports/llm/" 2>/dev/null || true
     cp "reports/runs/$name.$SPLIT.json" "$STATE/reports/runs/" 2>/dev/null || true
     cp "$OTHER/$name.$SPLIT".* "$STATE/not-for-evaluation/" 2>/dev/null || true
     DONE="$DONE $name"
     pack $DONE
-    echo "    여기까지의 결과: $OUT/sigma-repair-kaggle-output.zip"
+    echo "    여기까지의 결과: $ZIP"
   done
   "$OLLAMA" rm "$served" >/dev/null
+  [ "$late" = 0 ] || break
 done
 
 step "5/5 결과 묶기"
 pack $DONE
-python3 -c "import sys, zipfile; print('\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))" "$OUT/sigma-repair-kaggle-output.zip"
+python3 -c "import sys, zipfile; print('\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))" "$ZIP"
 echo
-echo "끝. 결과 파일: $OUT/sigma-repair-kaggle-output.zip"
+[ "$late" = 0 ] || echo "시간이 다 돼서 멈췄다. 받은 답은 아래 파일에 있고, 이어서 돌릴 수 있다."
+echo "끝. 결과 파일: $ZIP"

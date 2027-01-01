@@ -2,6 +2,7 @@
 
     uv run python scripts/check_holds.py            # 다시 세어 보고서를 쓴다
     uv run python scripts/check_holds.py --check    # 커밋된 보고서와 같은지 본다
+    uv run python scripts/check_holds.py --split eval
 
 `JUDGED` 판의 기준으로 돌린 실행을 저장된 응답으로 재생한다. 채점 로그는 끝난 판정을 채점할
 때만 쓴다. 판정이나 모델에 주는 글에는 들어가지 않는다.
@@ -37,7 +38,7 @@ from sigma_repair_agent.sigma.runner import Status, rule_digest
 from sigma_repair_agent.verdict import Evidence, Verdict
 
 JUDGED = 4
-REPORT = ROOT / "reports" / "holds.json"
+REPORTS = {"dev": ROOT / "reports" / "holds.json", "eval": ROOT / "reports" / "holds-final.json"}
 
 
 def causes(evidence: Evidence) -> list[str]:
@@ -92,7 +93,8 @@ class Watching:
 def look(job: tuple[str, str]) -> list[dict[str, Any]]:
     name, item_id = job
     report = json.loads((RUNS / name).read_text(encoding="utf-8"))
-    item = next(i for i in load().split("dev") if i.id == item_id)
+    split = name.split(".")[-2]
+    item = next(i for i in load().split(split) if i.id == item_id)
     llm: dict[str, Any] | None = None
     if "model" in report:
         llm = {
@@ -104,8 +106,8 @@ def look(job: tuple[str, str]) -> list[dict[str, Any]]:
             "sigma": str(SIGMA),
             "attack": str(CACHE / "attack-stix" / "enterprise-attack-20.2.json"),
         }
-        llm["plain"] = str(plain_rag_answers(llm, "dev", report["criteria"]))
-        llm["before"] = earlier_answers(report["method"], llm, "dev", report["criteria"])
+        llm["plain"] = str(plain_rag_answers(llm, split, report["criteria"]))
+        llm["before"] = earlier_answers(report["method"], llm, split, report["criteria"])
     fixer, _ = make_fixer(report["method"], report["withheld"], llm, item_id)
     workspace = prepare(item, SIGMA, DEFAULT_FILES, CACHE / "holds" / f"{name}.{item_id}")
     solver = fixer if isinstance(fixer, Solver) else LoopSolver(fixer)
@@ -119,15 +121,19 @@ def look(job: tuple[str, str]) -> list[dict[str, Any]]:
     folder.rmdir()
     if rule_digest(run.final_rule) != report["items"][item_id]["final_rule_sha256"]:
         raise RuntimeError(f"{name} {item_id}: 커밋된 결과와 다르게 재생됐다")
-    return [{"run": name.removesuffix(".dev.json"), "item": item_id, **r} for r in watching.rows]
+    return [
+        {"run": name.removesuffix(f".{split}.json"), "item": item_id, **r} for r in watching.rows
+    ]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="커밋된 보고서와 비교만 한다")
+    parser.add_argument("--split", default="dev", choices=sorted(REPORTS))
     args = parser.parse_args()
+    target = REPORTS[args.split]
     jobs = []
-    for path in counted_reports((JUDGED,)):
+    for path in counted_reports((JUDGED,), args.split):
         report = json.loads(path.read_text(encoding="utf-8"))
         jobs += [
             (path.name, item_id)
@@ -144,11 +150,11 @@ def main() -> int:
         print(number, *key)
     text = json.dumps(rows, ensure_ascii=False, indent=1) + "\n"
     if args.check:
-        same = REPORT.read_text(encoding="utf-8") == text
-        print(f"{REPORT.name}: {'같다' if same else '커밋된 결과와 다르다'}")
+        same = target.read_text(encoding="utf-8") == text
+        print(f"{target.name}: {'같다' if same else '커밋된 결과와 다르다'}")
         return 0 if same else 1
-    REPORT.write_text(text, encoding="utf-8")
-    print(f"wrote {REPORT}")
+    target.write_text(text, encoding="utf-8")
+    print(f"wrote {target}")
     return 0
 
 

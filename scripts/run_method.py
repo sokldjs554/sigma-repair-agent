@@ -274,6 +274,9 @@ def main() -> int:
     if args.split == "eval" and not args.final:
         print("시험용은 --final을 붙여야 돈다", file=sys.stderr)
         return 2
+    if args.split == "eval" and (args.criteria, args.prompt) != (CRITERIA, CURRENT_PROMPT):
+        print("시험용은 지금의 채택 기준과 지시문으로만 돌린다", file=sys.stderr)
+        return 2
 
     evalset = load()
     verify_files(evalset, args.files)
@@ -355,6 +358,10 @@ def main() -> int:
         rec_rows = report["items"]
 
     name = f"{run_name(args.method, args.withhold, llm, args.criteria)}.{args.split}"
+    if args.split == "eval" and not args.check and (runs_dir / f"{name}.json").exists():
+        # 시험용은 한 번만 잰다. 이미 있는 결과는 --check로 비교만 한다.
+        print(f"{name}: 시험용 결과가 이미 있다. 덮어쓰지 않는다", file=sys.stderr)
+        return 2
     out = CACHE / "runs" / name
     items: tuple[Item, ...] = evalset.split(args.split)
     if args.first:
@@ -446,8 +453,11 @@ def main() -> int:
         lines = [json.dumps(r, ensure_ascii=False, sort_keys=True) for r in used]
         Path(llm["stored"]).write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
         print(f"wrote {llm['stored']}")
-    card = score(outcomes_of_run(report))
     print(f"wrote {target}")
+    if args.split == "eval" and llm is not None and llm["url"]:
+        print("시험용의 점수는 모든 묶음을 받은 뒤에 한꺼번에 낸다")
+        return 0
+    card = score(outcomes_of_run(report))
     print(f"수정 전 탐지율 {card.first_detection}")
     print(f"수정 후 탐지율 {card.after_fix_detection}")
     print(f"회귀 {card.regression}  늘어난 오탐 {card.benign_added}")
