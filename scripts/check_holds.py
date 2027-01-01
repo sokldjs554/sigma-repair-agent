@@ -36,7 +36,7 @@ from sigma_repair_agent.repair.episode import (
 from sigma_repair_agent.sigma.runner import Status, rule_digest
 from sigma_repair_agent.verdict import Evidence, Verdict
 
-JUDGED = 2
+JUDGED = 4
 REPORT = ROOT / "reports" / "holds.json"
 
 
